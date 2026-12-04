@@ -92,7 +92,7 @@ const createStyles = (colors: BrutalPalette) =>
       flex: 1,
       minWidth: 0,
       fontFamily: Fonts.sans,
-      fontSize: 16,
+      fontSize: 17,
       color: colors.ink,
       paddingVertical: 10,
       paddingRight: 8,

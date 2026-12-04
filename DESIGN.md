@@ -1,6 +1,31 @@
 # Fable interface design
 
-Updated: 20 October 2026.
+Updated: 22 October 2026.
+
+## Mobile Apple design overhaul — 22 October 2026
+
+The current mobile direction follows `.agents/skills/apple-design/SKILL.md` and supersedes the older native styling descriptions below. The web design is unchanged. Fable keeps its serif wordmark, with native system typography throughout the interface: 34-point bold large titles, 17-point body text, size-specific tracking and readable supporting text. Light mode pairs white content with inset gray groups; dark mode uses black content and charcoal surfaces. The separate green/beige conversation palette and decorative chat wallpaper are removed.
+
+Chats and People use large titles that scroll with the virtualized directory, a compact toolbar, inset search and 52-point real profile avatars. Chat rows show actual last-message dates, previews and unread counts. New chat is a compose button in the toolbar. Calls uses the same hierarchy and real people directory, without implying call history. A floating, safe-area-aware tab dock sits over the lists, which reserve enough trailing space to keep their last row accessible. Tablets retain a two-column layout with a 344-point list.
+
+Conversations use blue outgoing bubbles with white text and neutral incoming bubbles, 17/24-point message typography, rounded corners, contrasting reply/code insets and immediate contact feedback. Metadata and reactions retain their actual persisted meaning. The wider composer places attachment choices behind a plus button: Camera, Photos and Files. Emoji, voice recording, upload recovery, replies and confirmed sends use the existing implementations. Media previews are constrained to the bubble's available width.
+
+Profile, new chat, new group, search, settings, chat details and group access share a clear sheet header and close control. Focused tasks use native iOS page sheets and Android full-screen modals. Swipe dismissal is disabled for these tasks so a native gesture cannot dismiss a pending save; explicit close and Android Back retain the existing busy guards. Settings uses inset groups. Profiles and chat details have a clear identity area. Direct and group calls use a consistent dark stage with distinct microphone/camera states and end controls. No call is simulated.
+
+The right-edge navigation gesture still shares its position with the translated content. A closing drawer can now be grabbed and reversed; release velocity projects its destination before a spring settles it. Buttons compress on contact and return with a critically damped spring. Tab selection also uses a spring. Screen arrivals use a short crossfade. Reanimated's system reduced-motion setting governs these transitions, and both call flows honor reduced motion.
+
+`MaterialSurface` uses iOS system chrome through the SDK-compatible `expo-blur` module (`~57.0.3`). Android uses an opaque surface to avoid extra blur targets and rendering costs. Reduce Transparency and increased contrast select solid chrome, with a stronger boundary for contrast. A root preference provider subscribes to system changes. See [Expo BlurView](https://docs.expo.dev/versions/v57.0.0/sdk/blur-view/) for the native material API. Rebuild existing development clients after adding this native module. The SDK and other native dependencies were preserved.
+
+Manual native acceptance remains required:
+
+1. Review 320/393/430-point phones, a landscape phone and a tablet in both appearances. Increase system text size; check long names, group titles, timestamps, reply previews, media and all sheet headers.
+2. Scroll Chats, People and Calls to their final row. Confirm the floating dock never hides a result or pagination control. Search, clear, page, retry and switch tabs. Open a chat, keep a draft, return to the list and reopen it.
+3. Open navigation from the button and right edge. Reverse it during opening and closing, release at different velocities, cancel a short drag, and use backdrop, close, Android Back and accessibility escape. Confirm actions run only after a completed dismissal and read markers pause while navigation covers content.
+4. Exercise real direct/group messages, replies, emoji, reactions, search, pins, edits and deletion. Confirm outgoing captions stay legible. Open Camera, Photos and Files; cancel, deny permission, fail an upload, retry and send. Verify voice playback and actual two-person audio/video calls.
+5. Open every task sheet with the keyboard visible. Save a real profile/theme/notification preference, manage authorized group membership and check failures preserve inputs. Verify the close control, native Back and pending-save guards.
+6. Enable Reduce Motion, Reduce Transparency, increased contrast and VoiceOver/TalkBack. Confirm materials become solid, transitions become gentle, labels announce real state and all actions remain reachable. Local exports do not establish signed-install or device-performance acceptance.
+
+Executed checks and the narrower browser-preview evidence are in `PRODUCTION_AUDIT.md`.
 
 ## Mobile right navigation drawer
 

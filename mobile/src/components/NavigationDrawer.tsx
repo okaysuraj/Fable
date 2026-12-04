@@ -135,8 +135,8 @@ export function NavigationDrawer({ ref: drawerRef, ...props }: Props) {
   const close = useCallback(() => dismiss(), [dismiss]);
   useImperativeHandle(drawerRef, () => ({
     open: () => {
-      if (dismissing.get()) return;
       Keyboard.dismiss();
+      dismissing.set(false);
       onOpenChange(true);
       settle(0);
     },
@@ -163,14 +163,14 @@ export function NavigationDrawer({ ref: drawerRef, ...props }: Props) {
         .failOffsetY([-12, 12])
         .onTouchesDown((event, manager) => {
           if (
-            dismissing.get() ||
-            (progress.get() >= 0.999 &&
-              (event.allTouches[0]?.absoluteX ?? 0) < width - 28)
+            progress.get() >= 0.999 &&
+            (event.allTouches[0]?.absoluteX ?? 0) < width - 28
           )
             manager.fail();
         })
         .onStart((event) => {
           cancelAnimation(progress);
+          dismissing.set(false);
           dragStart.set(progress.get());
           dragging.set(true);
           progress.set(
@@ -193,7 +193,8 @@ export function NavigationDrawer({ ref: drawerRef, ...props }: Props) {
         .onEnd((event) => {
           dragging.set(false);
           const velocity = event.velocityX / panelWidth;
-          const projected = progress.get() + velocity * 0.16;
+          const projected =
+            progress.get() + ((velocity / 1000) * 0.99) / (1 - 0.99);
           const target =
             event.velocityX < -600
               ? 0
@@ -321,15 +322,30 @@ export function NavigationDrawer({ ref: drawerRef, ...props }: Props) {
                 contentContainerStyle={styles.content}
                 bounces={false}
               >
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Edit your profile"
+                  onPress={() => dismiss(props.onOpenProfile)}
+                  style={styles.profile}
+                >
+                  <UserAvatar user={props.currentUser} self size={56} />
+                  <View style={styles.profileBody}>
+                    <Text style={styles.name} numberOfLines={2}>
+                      {props.currentUser.name}
+                    </Text>
+                    <Text style={styles.caption}>Your profile</Text>
+                  </View>
+                  <AppIcon name="forward" color={colors.inkFaint} size={16} />
+                </Pressable>
+                <Text style={styles.sectionLabel}>YOUR SPACE</Text>
                 <View style={styles.section}>
                   {row(
-                    "New Group",
+                    "New group",
                     "groups",
                     props.onCreateGroup,
                     false,
                     !props.canCreateChat,
                   )}
-                  {row("Your Profile", "profile", props.onOpenProfile)}
                   {row(
                     "Settings",
                     "settings",
@@ -337,17 +353,6 @@ export function NavigationDrawer({ ref: drawerRef, ...props }: Props) {
                     false,
                     !props.canOpenSettings,
                   )}
-                </View>
-                <View style={styles.account}>
-                  <UserAvatar user={props.currentUser} self size={44} />
-                  <View style={styles.profileBody}>
-                    <Text style={styles.name} numberOfLines={1}>
-                      {props.currentUser.name}
-                    </Text>
-                    <Text style={styles.caption} numberOfLines={1}>
-                      {props.currentUser.handle}
-                    </Text>
-                  </View>
                 </View>
               </ScrollView>
             </SafeAreaView>
@@ -390,7 +395,12 @@ const createStyles = (colors: BrutalPalette) =>
       paddingTop: 8,
       paddingBottom: 10,
     },
-    title: { color: colors.ink, fontFamily: Fonts.sans, fontSize: 26 },
+    title: {
+      color: colors.ink,
+      fontFamily: Fonts.editorial,
+      fontSize: 32,
+      letterSpacing: -0.7,
+    },
     menuButton: {
       width: 48,
       height: 48,
@@ -398,24 +408,23 @@ const createStyles = (colors: BrutalPalette) =>
       justifyContent: "center",
     },
     content: { paddingHorizontal: 12, paddingBottom: 24 },
-    account: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 12,
-      padding: 14,
-      marginTop: 30,
-    },
     profile: {
       flexDirection: "row",
       alignItems: "center",
       gap: 12,
-      padding: 12,
-      marginBottom: 20,
+      paddingHorizontal: 14,
+      paddingVertical: 22,
+      marginBottom: 22,
       backgroundColor: colors.bgCard,
-      borderRadius: 16,
+      borderRadius: 22,
     },
     profileBody: { flex: 1, minWidth: 0 },
-    name: { fontFamily: Fonts.medium, fontSize: 17, color: colors.ink },
+    name: {
+      fontFamily: Fonts.medium,
+      fontWeight: "600",
+      fontSize: 17,
+      color: colors.ink,
+    },
     caption: {
       fontFamily: Fonts.sans,
       color: colors.primary,
@@ -423,10 +432,9 @@ const createStyles = (colors: BrutalPalette) =>
       marginTop: 4,
     },
     section: {
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderColor: colors.border,
-      paddingBottom: 12,
-      marginBottom: 12,
+      backgroundColor: colors.bgCard,
+      borderRadius: 20,
+      paddingVertical: 6,
     },
     sectionLabel: {
       color: colors.inkMuted,
@@ -458,19 +466,8 @@ const createStyles = (colors: BrutalPalette) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    logoutIcon: {
-      width: 34,
-      height: 34,
-      alignItems: "center",
-      justifyContent: "center",
-    },
     selectedRow: { backgroundColor: colors.selection },
     selectedText: { color: colors.selectionInk },
     pressedRow: { backgroundColor: colors.bgCardAlt },
     disabled: { opacity: 0.45 },
-    logout: {
-      fontFamily: Fonts.sans,
-      color: colors.dangerButton,
-      fontSize: 16,
-    },
   });

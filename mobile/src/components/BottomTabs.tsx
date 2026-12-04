@@ -5,7 +5,7 @@ import Animated, {
   ReduceMotion,
   useAnimatedStyle,
   useSharedValue,
-  withTiming,
+  withSpring,
 } from "react-native-reanimated";
 import { Fonts } from "@/constants/theme";
 import {
@@ -15,6 +15,7 @@ import {
 } from "@/hooks/use-brutal-theme";
 import { AppIcon, type AppIconName } from "./ui/AppIcon";
 import { MotionPressable } from "./ui/MotionPressable";
+import { MaterialSurface } from "./ui/MaterialSurface";
 
 export type HomeTab = "chats" | "calls" | "people";
 
@@ -52,8 +53,11 @@ function Tab({
   const selection = useSharedValue(selected ? 1 : 0);
   useEffect(() => {
     selection.set(
-      withTiming(selected ? 1 : 0, {
-        duration: 180,
+      withSpring(selected ? 1 : 0, {
+        stiffness: 440,
+        damping: 42,
+        mass: 0.8,
+        overshootClamping: true,
         reduceMotion: ReduceMotion.System,
       }),
     );
@@ -93,7 +97,7 @@ export function BottomTabs({
   const styles = useBrutalStyles(createStyles);
   return (
     <SafeAreaView edges={["bottom", "left", "right"]} style={styles.surface}>
-      <View accessibilityRole="tablist" style={styles.tabs}>
+      <MaterialSurface accessibilityRole="tablist" style={styles.tabs}>
         {tabs.map((tab) => (
           <Tab
             key={tab.id}
@@ -103,7 +107,7 @@ export function BottomTabs({
             onPress={() => onSelect(tab.id)}
           />
         ))}
-      </View>
+      </MaterialSurface>
     </SafeAreaView>
   );
 }
@@ -111,29 +115,35 @@ export function BottomTabs({
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
     surface: {
-      backgroundColor: colors.bgCard,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: colors.border,
+      position: "absolute",
+      left: 0,
+      right: 0,
+      bottom: 0,
+      paddingHorizontal: 16,
+      paddingTop: 6,
+      paddingBottom: 4,
     },
     tabs: {
       flexDirection: "row",
       justifyContent: "space-around",
       alignItems: "center",
-      paddingTop: 7,
-      paddingBottom: 4,
+      paddingVertical: 6,
+      borderWidth: StyleSheet.hairlineWidth,
+      borderColor: colors.border,
+      borderRadius: 30,
     },
     tab: {
       flex: 1,
       maxWidth: 180,
-      minHeight: 56,
+      minHeight: 54,
       alignItems: "center",
       justifyContent: "center",
-      gap: 4,
-      borderRadius: 16,
+      gap: 3,
+      borderRadius: 24,
     },
     iconContainer: {
-      width: 60,
-      height: 31,
+      width: 64,
+      height: 30,
       alignItems: "center",
       justifyContent: "center",
     },
@@ -144,7 +154,12 @@ const createStyles = (colors: BrutalPalette) =>
       right: 0,
       bottom: 0,
       backgroundColor: colors.selection,
-      borderRadius: 16,
+      borderRadius: 15,
     },
-    label: { fontFamily: Fonts.medium, fontSize: 11, lineHeight: 15 },
+    label: {
+      fontFamily: Fonts.medium,
+      fontWeight: "600",
+      fontSize: 11,
+      lineHeight: 15,
+    },
   });

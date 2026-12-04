@@ -11,6 +11,7 @@ import {
 import {
   AppState,
   Modal,
+  StatusBar,
   Platform,
   ScrollView,
   StyleSheet,
@@ -27,7 +28,7 @@ import type {
 } from "react-native-webrtc";
 import { api, ApiError } from "@/services/api";
 import type { CallSession } from "@/types/chat";
-import { useBrutalTheme } from "@/hooks/use-brutal-theme";
+import { BrutalThemeProvider, useBrutalTheme } from "@/hooks/use-brutal-theme";
 import { AppIcon } from "../ui/AppIcon";
 import { MotionPressable as Pressable } from "../ui/MotionPressable";
 import { subscribeRealtime } from "@/services/realtime";
@@ -654,162 +655,181 @@ export function CallingProvider({
           void finish(phase === "incoming" ? "decline" : "end")
         }
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgPaper }}>
-          <ScrollView contentContainerStyle={styles.sheet}>
-            <View
-              style={[styles.avatar, { backgroundColor: colors.bgCardAlt }]}
-            >
-              <Text style={{ fontSize: 36, color: colors.primary }}>
-                {name.slice(0, 2).toUpperCase()}
+        <BrutalThemeProvider mode="dark">
+          <StatusBar barStyle="light-content" />
+          <SafeAreaView
+            style={{ flex: 1, backgroundColor: colors.callBackground }}
+          >
+            <ScrollView contentContainerStyle={styles.sheet}>
+              <View style={styles.callIdentity}>
+                <AppIcon
+                  name={call?.kind === "video" ? "video" : "call"}
+                  color="#B6C6DC"
+                  size={18}
+                />
+                <Text style={styles.callLabel}>
+                  Fable {call?.kind === "video" ? "video" : "audio"}
+                </Text>
+              </View>
+              <View
+                style={[styles.avatar, { backgroundColor: colors.callSurface }]}
+              >
+                <Text
+                  style={{ fontSize: 36, fontWeight: "500", color: "#D6E6FF" }}
+                >
+                  {name.slice(0, 2).toUpperCase()}
+                </Text>
+              </View>
+              <Text
+                accessibilityRole="header"
+                style={{
+                  fontSize: 32,
+                  fontWeight: "600",
+                  color: "#FFFFFF",
+                  textAlign: "center",
+                }}
+              >
+                {name}
               </Text>
-            </View>
-            <Text
-              accessibilityRole="header"
-              style={{
-                fontSize: 32,
-                fontWeight: "600",
-                color: colors.ink,
-                textAlign: "center",
-              }}
-            >
-              {name}
-            </Text>
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{
-                color: colors.inkMuted,
-                textAlign: "center",
-                fontSize: 16,
-              }}
-            >
-              {error ||
-                {
-                  incoming: `Incoming ${call?.kind || "audio"} call`,
-                  preparing: "Preparing camera and microphone…",
-                  ringing: "Calling…",
-                  connecting: "Connecting…",
-                  connected:
-                    call?.kind === "video" ? "Video call" : "Audio call",
-                  finished: "Call ended",
-                  idle: "",
-                }[phase]}
-            </Text>
-            {Video && remote && call?.kind === "video" && (
-              <Video
-                streamURL={remote.toURL()}
-                objectFit="cover"
-                style={styles.remote}
-              />
-            )}
-            {Video && local && call?.kind === "video" && (
-              <Video
-                streamURL={local.toURL()}
-                mirror={frontCamera}
-                objectFit="cover"
-                style={styles.local}
-              />
-            )}
-            <View style={styles.controls}>
-              {phase === "incoming" ? (
-                <>
-                  <Pressable
-                    accessibilityRole="button"
-                    accessibilityLabel="Answer call"
-                    style={[styles.button, { backgroundColor: colors.primary }]}
-                    onPress={() => void answer()}
-                  >
-                    <AppIcon name="callFilled" size={25} color="#FFFFFF" />
-                    <Text style={styles.buttonText}>Answer</Text>
-                  </Pressable>
-                  <Pressable
-                    accessibilityRole="button"
-                    style={[styles.button, styles.end]}
-                    onPress={() => void finish("decline")}
-                  >
-                    <AppIcon name="callFilled" size={25} color="#FFFFFF" />
-                    <Text style={styles.buttonText}>Decline</Text>
-                  </Pressable>
-                </>
-              ) : (
-                <>
-                  {local && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: muted }}
-                      style={[
-                        styles.button,
-                        { backgroundColor: colors.primary },
-                      ]}
-                      onPress={() => {
-                        local.getAudioTracks().forEach((t) => {
-                          t.enabled = muted;
-                        });
-                        setMuted(!muted);
-                        if (callRef.current)
-                          nativeMute(callRef.current.nativeId, !muted);
-                      }}
-                    >
-                      <AppIcon
-                        name={muted ? "microphoneOff" : "microphone"}
-                        size={25}
-                        color={colors.onPrimary}
-                      />
-                      <Text style={styles.buttonText}>
-                        {muted ? "Unmute" : "Mute"}
-                      </Text>
-                    </Pressable>
-                  )}
-                  {local && call?.kind === "video" && (
-                    <Pressable
-                      accessibilityRole="button"
-                      accessibilityState={{ selected: cameraOff }}
-                      style={[
-                        styles.button,
-                        { backgroundColor: colors.primary },
-                      ]}
-                      onPress={() => {
-                        local.getVideoTracks().forEach((t) => {
-                          t.enabled = cameraOff;
-                        });
-                        setCameraOff(!cameraOff);
-                      }}
-                    >
-                      <AppIcon
-                        name={cameraOff ? "videoOff" : "video"}
-                        size={25}
-                        color={colors.onPrimary}
-                      />
-                      <Text style={styles.buttonText}>
-                        {cameraOff ? "Camera on" : "Camera off"}
-                      </Text>
-                    </Pressable>
-                  )}
-                  {local && <CallAudioOutput nativeId={call?.nativeId} />}
-                  {local && call?.kind === "video" && !cameraOff && (
-                    <CallSwitchCamera
-                      stream={local}
-                      onSwitched={() => setFrontCamera((value) => !value)}
-                    />
-                  )}
-                  <Pressable
-                    accessibilityRole="button"
-                    style={[styles.button, styles.end]}
-                    onPress={() => void finish()}
-                  >
-                    <AppIcon
-                      name={phase === "finished" ? "close" : "callFilled"}
-                      size={25}
-                      color="#FFFFFF"
-                    />
-                    <Text style={styles.buttonText}>
-                      {phase === "finished" ? "Close" : "End call"}
-                    </Text>
-                  </Pressable>
-                </>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{
+                  color: "#B6C6DC",
+                  textAlign: "center",
+                  fontSize: 16,
+                }}
+              >
+                {error ||
+                  {
+                    incoming: `Incoming ${call?.kind || "audio"} call`,
+                    preparing: "Preparing camera and microphone…",
+                    ringing: "Calling…",
+                    connecting: "Connecting…",
+                    connected:
+                      call?.kind === "video" ? "Video call" : "Audio call",
+                    finished: "Call ended",
+                    idle: "",
+                  }[phase]}
+              </Text>
+              {Video && remote && call?.kind === "video" && (
+                <Video
+                  streamURL={remote.toURL()}
+                  objectFit="cover"
+                  style={styles.remote}
+                />
               )}
-            </View>
-          </ScrollView>
-        </SafeAreaView>
+              {Video && local && call?.kind === "video" && (
+                <Video
+                  streamURL={local.toURL()}
+                  mirror={frontCamera}
+                  objectFit="cover"
+                  style={styles.local}
+                />
+              )}
+              <View style={styles.controls}>
+                {phase === "incoming" ? (
+                  <>
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Answer call"
+                      style={[styles.button, { backgroundColor: "#248441" }]}
+                      onPress={() => void answer()}
+                    >
+                      <AppIcon name="callFilled" size={25} color="#FFFFFF" />
+                      <Text style={styles.buttonText}>Answer</Text>
+                    </Pressable>
+                    <Pressable
+                      accessibilityRole="button"
+                      style={[styles.button, styles.end]}
+                      onPress={() => void finish("decline")}
+                    >
+                      <AppIcon name="callFilled" size={25} color="#FFFFFF" />
+                      <Text style={styles.buttonText}>Decline</Text>
+                    </Pressable>
+                  </>
+                ) : (
+                  <>
+                    {local && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: muted }}
+                        style={[
+                          styles.button,
+                          { backgroundColor: colors.callSurface },
+                          muted && styles.activeControl,
+                        ]}
+                        onPress={() => {
+                          local.getAudioTracks().forEach((t) => {
+                            t.enabled = muted;
+                          });
+                          setMuted(!muted);
+                          if (callRef.current)
+                            nativeMute(callRef.current.nativeId, !muted);
+                        }}
+                      >
+                        <AppIcon
+                          name={muted ? "microphoneOff" : "microphone"}
+                          size={25}
+                          color="#FFFFFF"
+                        />
+                        <Text style={styles.buttonText}>
+                          {muted ? "Unmute" : "Mute"}
+                        </Text>
+                      </Pressable>
+                    )}
+                    {local && call?.kind === "video" && (
+                      <Pressable
+                        accessibilityRole="button"
+                        accessibilityState={{ selected: cameraOff }}
+                        style={[
+                          styles.button,
+                          { backgroundColor: colors.callSurface },
+                          cameraOff && styles.activeControl,
+                        ]}
+                        onPress={() => {
+                          local.getVideoTracks().forEach((t) => {
+                            t.enabled = cameraOff;
+                          });
+                          setCameraOff(!cameraOff);
+                        }}
+                      >
+                        <AppIcon
+                          name={cameraOff ? "videoOff" : "video"}
+                          size={25}
+                          color="#FFFFFF"
+                        />
+                        <Text style={styles.buttonText}>
+                          {cameraOff ? "Camera on" : "Camera off"}
+                        </Text>
+                      </Pressable>
+                    )}
+                    {local && <CallAudioOutput nativeId={call?.nativeId} />}
+                    {local && call?.kind === "video" && !cameraOff && (
+                      <CallSwitchCamera
+                        stream={local}
+                        onSwitched={() => setFrontCamera((value) => !value)}
+                      />
+                    )}
+                    <Pressable
+                      accessibilityRole="button"
+                      style={[styles.button, styles.end]}
+                      onPress={() => void finish()}
+                    >
+                      <AppIcon
+                        name={phase === "finished" ? "close" : "callFilled"}
+                        size={25}
+                        color="#FFFFFF"
+                      />
+                      <Text style={styles.buttonText}>
+                        {phase === "finished" ? "Close" : "End call"}
+                      </Text>
+                    </Pressable>
+                  </>
+                )}
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </BrutalThemeProvider>
       </Modal>
     </Calling.Provider>
   );
@@ -820,12 +840,15 @@ const styles = StyleSheet.create({
     padding: 24,
     alignItems: "center",
     justifyContent: "center",
-    gap: 20,
+    gap: 18,
+    maxWidth: 680,
+    width: "100%",
+    alignSelf: "center",
   },
   avatar: {
-    width: 100,
-    height: 100,
-    borderRadius: 50,
+    width: 112,
+    height: 112,
+    borderRadius: 56,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -841,12 +864,25 @@ const styles = StyleSheet.create({
   button: {
     gap: 8,
     padding: 16,
-    minHeight: 48,
-    minWidth: 90,
+    minHeight: 80,
+    minWidth: 82,
     borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
   },
-  end: { backgroundColor: "#BC3445" },
-  buttonText: { color: "#FFFFFF", fontWeight: "600" },
+  callIdentity: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+    marginBottom: 24,
+  },
+  callLabel: {
+    color: "#B6C6DC",
+    fontSize: 14,
+    fontWeight: "500",
+    letterSpacing: 0.3,
+  },
+  activeControl: { borderWidth: 2, borderColor: "#B8D6FF" },
+  end: { backgroundColor: "#D5353E" },
+  buttonText: { color: "#FFFFFF", fontSize: 13, fontWeight: "600" },
 });

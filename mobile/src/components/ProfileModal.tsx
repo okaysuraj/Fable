@@ -1,8 +1,6 @@
 import { useRef, useState } from "react";
 import {
-  ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -10,7 +8,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useReducedMotion } from "react-native-reanimated";
 import { parsePhoneNumberFromString } from "libphonenumber-js/min";
 import {
   useBrutalStyles,
@@ -26,6 +23,8 @@ import { BrutalButton } from "./brutal/BrutalButton";
 import { AppIcon } from "./ui/AppIcon";
 import { MotionPressable } from "./ui/MotionPressable";
 import { UserAvatar } from "./ui/UserAvatar";
+import { TaskModal } from "./ui/TaskModal";
+import { SheetHeader } from "./ui/SheetHeader";
 
 export function ProfileModal({
   user,
@@ -43,7 +42,6 @@ export function ProfileModal({
 }) {
   const colors = useBrutalTheme();
   const styles = useBrutalStyles(createStyles);
-  const reducedMotion = useReducedMotion();
   const [name, setName] = useState(user.name);
   const [phone, setPhone] = useState(user.phoneNumber || "");
   const [busy, setBusy] = useState(false);
@@ -102,10 +100,8 @@ export function ProfileModal({
     }
   };
   return (
-    <Modal
+    <TaskModal
       visible
-      presentationStyle="fullScreen"
-      animationType={reducedMotion ? "none" : "slide"}
       onRequestClose={() => {
         if (!busy) onClose();
       }}
@@ -115,33 +111,12 @@ export function ProfileModal({
           style={styles.flex}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.header}>
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel="Close your profile"
-              disabled={busy}
-              onPress={onClose}
-              style={styles.iconButton}
-            >
-              <AppIcon name="back" />
-            </MotionPressable>
-            <Text accessibilityRole="header" style={styles.title}>
-              Your Profile
-            </Text>
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel="Save profile"
-              disabled={busy || !name.trim()}
-              onPress={() => void save()}
-              style={styles.iconButton}
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.primary} />
-              ) : (
-                <AppIcon name="check" />
-              )}
-            </MotionPressable>
-          </View>
+          <SheetHeader
+            title="Your profile"
+            subtitle="How your people see you."
+            busy={busy}
+            onClose={onClose}
+          />
           <ScrollView
             contentContainerStyle={styles.content}
             keyboardShouldPersistTaps="handled"
@@ -210,6 +185,7 @@ export function ProfileModal({
               autoCapitalize="words"
               maxLength={80}
               editable={!busy}
+              style={styles.field}
             />
             <Text style={styles.label}>Email address</Text>
             <View style={styles.readOnly}>
@@ -232,6 +208,7 @@ export function ProfileModal({
               autoComplete="tel"
               maxLength={24}
               editable={!busy}
+              style={styles.field}
             />
             <Text style={styles.hint}>
               People with this number can find you on Fable. Adding a number
@@ -246,32 +223,14 @@ export function ProfileModal({
           </ScrollView>
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </Modal>
+    </TaskModal>
   );
 }
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    screen: { flex: 1, backgroundColor: colors.bgPaper },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-      padding: 12,
-    },
-    iconButton: {
-      width: 48,
-      height: 48,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    title: {
-      flex: 1,
-      fontFamily: Fonts.medium,
-      color: colors.ink,
-      fontSize: 20,
-    },
+    field: { backgroundColor: colors.bgCard },
+    screen: { flex: 1, backgroundColor: colors.bgSidebar },
     content: {
       padding: 24,
       gap: 12,
@@ -279,7 +238,14 @@ const createStyles = (colors: BrutalPalette) =>
       width: "100%",
       alignSelf: "center",
     },
-    photoArea: { alignItems: "center", paddingVertical: 20, gap: 6 },
+    photoArea: {
+      alignItems: "center",
+      paddingVertical: 24,
+      gap: 6,
+      backgroundColor: colors.bgCard,
+      borderRadius: 24,
+      marginBottom: 8,
+    },
     photo: { width: 112, height: 112 },
     camera: {
       position: "absolute",
@@ -309,7 +275,7 @@ const createStyles = (colors: BrutalPalette) =>
       minHeight: 52,
       borderRadius: 14,
       paddingHorizontal: 16,
-      backgroundColor: colors.bgCardAlt,
+      backgroundColor: colors.bgCard,
     },
     email: { flex: 1, color: colors.ink, fontFamily: Fonts.sans, fontSize: 15 },
     hint: {

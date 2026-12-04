@@ -1,10 +1,13 @@
 # Fable messenger feature coverage
 
-Updated: 20 October 2026. The requested direction is an iMessage-style Fable messenger across the existing React web and Expo clients. This is a coverage record, not a claim of complete iMessage parity. **Implemented** means connected source code; it does not imply physical-device or two-person acceptance.
+Updated: 22 October 2026. The requested direction is an iMessage-style Fable messenger across the existing React web and Expo clients. This is a coverage record, not a claim of complete iMessage parity. **Implemented** means connected source code; it does not imply physical-device or two-person acceptance.
+
+The 22 October 2026 mobile overhaul changes presentation across the existing capabilities below. Native now has scrolling large titles, a material tab dock on iOS (solid on Android), unified blue/gray bubbles, grouped settings, task sheets, dark call stages and an interruptible closing navigation drawer. Web remains unchanged. Camera/Photos/Files, group calls and notification controls found in the current native source retain their existing implementations; older pending rows below are historical and this design work does not certify those service journeys. Current visual/native acceptance is recorded in `PRODUCTION_AUDIT.md` and `DESIGN.md`.
 
 | Capability | Web | Native | Remaining acceptance or work |
 | --- | --- | --- | --- |
-| System typography, blue/gray bubbles, light/dark, responsive columns | Implemented | Implemented | Visual review on physical devices and assistive technology |
+| System typography, blue/gray bubbles, light/dark, responsive columns | Implemented | Apple design overhaul; system type, large titles, unified message colors, 344-point tablet list | Physical-device and assistive-technology review |
+| Floating tabs, task sheets and native material | Unchanged | Implemented; iOS blur, Android solid surfaces, transparency/contrast fallbacks | Rebuilt native clients, safe areas, keyboard, final list row and large text |
 | Message entrance motion and reduced motion | Implemented | Implemented with Reanimated | Device frame timing and gesture polish |
 | Right-side hamburger navigation and edge swipe | Unchanged at user request | Compact adaptive drawer; synchronized chat push-aside and drag dismissal | Physical-device motion/gestures, Android system navigation, accessibility and rotation walkthrough; retention impact unmeasured |
 | Direct conversations | Implemented | Implemented | Two actual participants, concurrent creation and workspace removal walkthrough |

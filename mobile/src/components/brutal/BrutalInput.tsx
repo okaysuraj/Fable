@@ -49,9 +49,7 @@ export const BrutalInput: React.FC<BrutalInputProps> = ({
             outlineWidth: 0,
           },
           default: {
-            borderColor: isFocused
-              ? BrutalColors.primary
-              : BrutalColors.controlBorder,
+            borderColor: isFocused ? BrutalColors.primary : "transparent",
           },
         }),
         style,
@@ -64,14 +62,14 @@ const createStyles = (BrutalColors: BrutalPalette) =>
   StyleSheet.create({
     input: {
       backgroundColor: BrutalColors.bgInput,
-      minHeight: 48,
+      minHeight: 54,
       borderWidth: 1,
-      borderColor: BrutalColors.controlBorder,
-      borderRadius: 10,
-      paddingVertical: 12,
-      paddingHorizontal: 14,
+      borderColor: "transparent",
+      borderRadius: 14,
+      paddingVertical: 14,
+      paddingHorizontal: 16,
       fontFamily: Fonts.sans,
-      fontSize: 15,
+      fontSize: 17,
       fontWeight: "400",
       color: BrutalColors.ink,
     },

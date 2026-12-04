@@ -5,7 +5,6 @@ import {
   KeyboardAvoidingView,
   Modal,
   Platform,
-  Pressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -17,6 +16,8 @@ import { Message } from "@/types/chat";
 import { Fonts } from "@/constants/theme";
 import { BrutalButton } from "../brutal/BrutalButton";
 import { BrutalInput } from "../brutal/BrutalInput";
+import { MotionPressable as Pressable } from "../ui/MotionPressable";
+import { SheetHeader } from "../ui/SheetHeader";
 
 export interface MessageActionPermissions {
   edit: boolean;
@@ -89,26 +90,22 @@ export function MessageActionsModal({
         behavior={Platform.OS === "ios" ? "padding" : undefined}
       >
         <SafeAreaView style={styles.sheet} edges={["left", "right", "bottom"]}>
+          <View style={styles.handle} />
+          <SheetHeader
+            title={
+              mode === "edit"
+                ? "Edit message"
+                : mode === "delete"
+                  ? "Delete message"
+                  : "Message"
+            }
+            busy={busy}
+            onClose={onClose}
+          />
           <ScrollView
             keyboardShouldPersistTaps="handled"
             contentContainerStyle={styles.content}
           >
-            <View style={styles.header}>
-              <Text accessibilityRole="header" style={styles.title}>
-                {mode === "edit"
-                  ? "Edit message"
-                  : mode === "delete"
-                    ? "Delete message"
-                    : "Message actions"}
-              </Text>
-              <BrutalButton
-                title="Close"
-                size="sm"
-                variant="outline"
-                disabled={busy}
-                onPress={onClose}
-              />
-            </View>
             <Text style={styles.meta}>{message.sender.name}</Text>
             {message.deletedAt ? (
               <Text accessibilityRole="alert" style={styles.error}>
@@ -331,7 +328,7 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     reactions: {
       flexDirection: "row",
       flexWrap: "wrap",
-      gap: 8,
+      gap: 10,
       paddingVertical: 8,
     },
     reaction: {
@@ -340,7 +337,7 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       borderRadius: 24,
       alignItems: "center",
       justifyContent: "center",
-      borderWidth: 1,
+      borderWidth: 0,
       borderColor: BrutalColors.border,
       backgroundColor: BrutalColors.bgCardAlt,
     },
@@ -352,28 +349,27 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     overlay: {
       flex: 1,
       justifyContent: "flex-end",
-      backgroundColor: "rgba(26,26,26,0.6)",
+      backgroundColor: "rgba(0,0,0,0.32)",
     },
     sheet: {
       maxHeight: "85%",
-      backgroundColor: BrutalColors.bgPaper,
-      borderTopWidth: 1,
-      borderColor: BrutalColors.border,
+      backgroundColor: BrutalColors.bgSidebar,
+      borderTopLeftRadius: 30,
+      borderTopRightRadius: 30,
+      overflow: "hidden",
+      width: "100%",
+      maxWidth: 640,
+      alignSelf: "center",
+    },
+    handle: {
+      width: 36,
+      height: 5,
+      borderRadius: 3,
+      backgroundColor: BrutalColors.controlBorder,
+      alignSelf: "center",
+      marginTop: 9,
     },
     content: { padding: 20, gap: 16 },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 16,
-    },
-    title: {
-      flex: 1,
-      fontFamily: Fonts.display,
-      fontSize: 22,
-      fontWeight: "400",
-      color: BrutalColors.ink,
-    },
     meta: {
       fontFamily: Fonts.sans,
       fontSize: 13,

@@ -12,7 +12,7 @@ import {
   type TextInputProps,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Fonts } from "@/constants/theme";
+import { Fonts, Typography } from "@/constants/theme";
 import {
   useBrutalStyles,
   useBrutalTheme,
@@ -245,10 +245,10 @@ export const LoginView: React.FC<LoginViewProps> = ({
             <FableBrand />
             <Text accessibilityRole="header" style={styles.title}>
               {mode === "reset"
-                ? "Let's get you back in."
+                ? "Back to your people."
                 : mode === "register"
                   ? "A little closer starts here."
-                  : "Welcome to your people."}
+                  : "Your people.\nA little closer."}
             </Text>
             <Text style={styles.subtitle}>
               {mode === "reset"
@@ -469,36 +469,40 @@ export const LoginView: React.FC<LoginViewProps> = ({
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    safeArea: { flex: 1, backgroundColor: colors.bgPaper },
+    safeArea: { flex: 1, backgroundColor: colors.bgSidebar },
     scrollContent: {
       flexGrow: 1,
       justifyContent: "center",
-      padding: 28,
-      paddingTop: 40,
+      padding: 20,
+      paddingTop: 32,
       paddingBottom: 28,
       maxWidth: 460,
       width: "100%",
       alignSelf: "center",
     },
-    header: { alignItems: "flex-start", marginBottom: 32 },
-    appMark: { width: 58, height: 58, borderRadius: 17, marginBottom: 18 },
+    header: { alignItems: "center", marginBottom: 28, paddingHorizontal: 12 },
+    appMark: { width: 72, height: 72, borderRadius: 22, marginBottom: 14 },
     title: {
-      fontFamily: Fonts.display,
-      fontSize: 32,
-      lineHeight: 38,
-      letterSpacing: -1.1,
+      ...Typography.largeTitle,
+      textAlign: "center",
       color: colors.ink,
-      marginTop: 24,
+      marginTop: 18,
     },
     subtitle: {
       fontFamily: Fonts.sans,
-      fontSize: 16,
-      lineHeight: 24,
+      fontSize: 15,
+      lineHeight: 22,
       color: colors.inkMuted,
       marginTop: 10,
       maxWidth: 340,
+      textAlign: "center",
     },
-    form: { gap: 17 },
+    form: {
+      gap: 16,
+      padding: 20,
+      borderRadius: 28,
+      backgroundColor: colors.bgCard,
+    },
     fieldGroup: { gap: 8 },
     label: {
       fontFamily: Fonts.medium,
@@ -525,7 +529,7 @@ const createStyles = (colors: BrutalPalette) =>
       paddingRight: 12,
       color: colors.ink,
       fontFamily: Fonts.sans,
-      fontSize: 16,
+      fontSize: 17,
     },
     eyeButton: {
       width: 44,
@@ -555,7 +559,7 @@ const createStyles = (colors: BrutalPalette) =>
     },
     dividerText: {
       fontFamily: Fonts.sans,
-      fontSize: 12,
+      fontSize: 13,
       color: colors.inkMuted,
     },
     helper: {

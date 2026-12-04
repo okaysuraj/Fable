@@ -34,9 +34,9 @@ import { BrutalInput } from "../brutal/BrutalInput";
 import { MessageActionsModal } from "./MessageActionsModal";
 import { UserAvatar } from "../ui/UserAvatar";
 import { MonogramAvatar } from "../brutal/MonogramAvatar";
-import { ChatWallpaper } from "./ChatWallpaper";
 import { AppIcon } from "../ui/AppIcon";
 import { MotionPressable as Pressable } from "../ui/MotionPressable";
+import { MaterialSurface } from "../ui/MaterialSurface";
 import { api } from "@/services/api";
 import { useGroupCalling } from "../calling/GroupCallingProvider";
 import { groupCalls, type GroupCallSummary } from "@/services/groupCalls";
@@ -371,7 +371,6 @@ export const MobileChatView: React.FC<MobileChatViewProps> = ({
           style={styles.container}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <ChatWallpaper />
           <View style={styles.header}>
             {!hideBackButton && (
               <Pressable
@@ -389,9 +388,7 @@ export const MobileChatView: React.FC<MobileChatViewProps> = ({
             )}
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel={
-                channel.isDirect ? "Contact information" : "Group information"
-              }
+              accessibilityLabel={`${channel.name}, ${channel.isDirect ? "contact information" : "group information"}`}
               onPress={onOpenChatDetails}
               style={styles.identity}
             >
@@ -401,7 +398,7 @@ export const MobileChatView: React.FC<MobileChatViewProps> = ({
                 <MonogramAvatar
                   monogram={channel.name.slice(0, 2).toUpperCase()}
                   size={40}
-                  backgroundColor="#D3E9DE"
+                  backgroundColor={BrutalColors.selection}
                 />
               )}
               <View style={styles.channelMeta}>
@@ -468,7 +465,7 @@ export const MobileChatView: React.FC<MobileChatViewProps> = ({
                 style={styles.headerActionBtn}
               >
                 <AppIcon
-                  name={Platform.OS === "ios" ? "more" : "moreVertical"}
+                  name="more"
                   size={25}
                   color={BrutalColors.chatAccent}
                 />
@@ -894,7 +891,7 @@ export const MobileChatView: React.FC<MobileChatViewProps> = ({
                 onPress={() => setHeaderMenuOpen(false)}
                 style={StyleSheet.absoluteFill}
               />
-              <View style={styles.chatMenu}>
+              <MaterialSurface style={styles.chatMenu}>
                 {[
                   {
                     title: "Search messages",
@@ -948,7 +945,7 @@ export const MobileChatView: React.FC<MobileChatViewProps> = ({
                     </Text>
                   </Pressable>
                 )}
-              </View>
+              </MaterialSurface>
             </View>
           )}
         </KeyboardAvoidingView>
@@ -982,7 +979,7 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       minWidth: 0,
       flexDirection: "row",
       alignItems: "center",
-      gap: 9,
+      gap: 10,
       minHeight: 48,
     },
     chatMenuLayer: { ...StyleSheet.absoluteFill, zIndex: 50 },
@@ -992,7 +989,7 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       right: 12,
       width: 240,
       backgroundColor: BrutalColors.chatHeader,
-      borderRadius: 16,
+      borderRadius: 22,
       paddingVertical: 6,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: BrutalColors.border,
@@ -1014,9 +1011,8 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       paddingHorizontal: 12,
       paddingVertical: 12,
       minHeight: 44,
-      borderWidth: 1,
-      borderColor: BrutalColors.border,
-      backgroundColor: BrutalColors.bgCard,
+      borderRadius: 14,
+      backgroundColor: BrutalColors.bgCardAlt,
     },
     safeArea: {
       flex: 1,
@@ -1028,16 +1024,15 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     header: {
       flexDirection: "row",
       alignItems: "center",
-      paddingHorizontal: 12,
-      paddingVertical: 8,
+      paddingHorizontal: 10,
+      paddingVertical: 10,
       backgroundColor: BrutalColors.chatHeader,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: BrutalColors.border,
-      gap: 6,
+      borderBottomWidth: 0,
+      gap: 2,
     },
     menuBtn: {
       flexDirection: "row",
-      minWidth: 34,
+      minWidth: 44,
       minHeight: 48,
       borderWidth: 0,
       borderColor: BrutalColors.border,
@@ -1046,39 +1041,13 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       alignItems: "center",
       justifyContent: "center",
     },
-    menuBtnText: {
-      fontFamily: Fonts.sans,
-      fontSize: 16,
-      color: BrutalColors.primary,
-    },
     channelMeta: {
       flex: 1,
       minWidth: 0,
     },
-    channelTitleRow: {
-      flexDirection: "row",
-      alignItems: "center",
-      gap: 6,
-    },
-    channelBadge: {
-      width: 28,
-      height: 28,
-      backgroundColor: "transparent",
-      borderWidth: 0,
-      borderColor: BrutalColors.border,
-      borderRadius: 10,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    channelBadgeText: {
-      fontFamily: Fonts.semibold,
-      fontWeight: "400",
-      fontSize: 12,
-      color: BrutalColors.selectionInk,
-    },
     channelTitle: {
       fontFamily: Fonts.sans,
-      fontWeight: "400",
+      fontWeight: "600",
       fontSize: 17,
       lineHeight: 23,
       color: BrutalColors.chatInk,
@@ -1099,14 +1068,10 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       height: 44,
       borderWidth: 0,
       borderColor: BrutalColors.border,
-      borderRadius: 10,
+      borderRadius: 22,
       backgroundColor: "transparent",
       alignItems: "center",
       justifyContent: "center",
-    },
-    headerActionIcon: {
-      fontSize: 21,
-      color: BrutalColors.primary,
     },
     pinnedBanner: {
       flexDirection: "row",
@@ -1122,7 +1087,7 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       borderWidth: 1,
       borderColor: BrutalColors.border,
       borderRadius: 10,
-      backgroundColor: BrutalColors.accentYellow,
+      backgroundColor: BrutalColors.selection,
       paddingHorizontal: 5,
       paddingVertical: 1,
     },
@@ -1130,7 +1095,7 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       fontFamily: Fonts.semibold,
       fontSize: 12,
       fontWeight: "400",
-      color: "#1A1A1A",
+      color: BrutalColors.selectionInk,
     },
     pinnedText: {
       flex: 1,
@@ -1141,8 +1106,8 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     },
     messagesList: {
       flexGrow: 1,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
+      paddingHorizontal: 16,
+      paddingVertical: 16,
     },
     messageText: {
       fontFamily: Fonts.medium,
@@ -1151,27 +1116,17 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       fontWeight: "400",
       color: BrutalColors.ink,
     },
-    inputDock: {
-      flexDirection: "row",
-      alignItems: "center",
-      paddingHorizontal: 16,
-      paddingVertical: 14,
-      backgroundColor: "transparent",
-      borderTopWidth: 0,
-      borderTopColor: BrutalColors.border,
-      gap: 8,
-    },
     chatInput: {
       flex: 1,
       minWidth: 0,
-      minHeight: 48,
+      minHeight: 46,
       maxHeight: 128,
       borderWidth: 0,
       backgroundColor: "transparent",
-      paddingHorizontal: 0,
+      paddingHorizontal: 4,
       paddingVertical: 12,
-      fontSize: 16,
-      lineHeight: 22,
+      fontSize: 17,
+      lineHeight: 24,
       color: BrutalColors.chatInk,
     },
     sendBtn: {
@@ -1182,12 +1137,6 @@ const createStyles = (BrutalColors: BrutalPalette) =>
       backgroundColor: BrutalColors.chatAccent,
       alignItems: "center",
       justifyContent: "center",
-    },
-    sendBtnText: {
-      fontFamily: Fonts.display,
-      fontSize: 20,
-      fontWeight: "400",
-      color: "#FFFFFF",
     },
     emptyState: {
       flex: 1,
@@ -1200,21 +1149,17 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     emptyIcon: {
       width: 58,
       height: 58,
-      borderRadius: 19,
+      borderRadius: 24,
       backgroundColor: BrutalColors.selection,
       alignItems: "center",
       justifyContent: "center",
       marginBottom: 8,
     },
-    emptyIconText: {
-      fontFamily: Fonts.semibold,
-      fontSize: 28,
-      color: BrutalColors.primary,
-    },
     emptyTitle: {
       fontFamily: Fonts.sans,
-      fontSize: 25,
-      lineHeight: 34,
+      fontSize: 24,
+      fontWeight: "600",
+      lineHeight: 30,
       color: BrutalColors.ink,
       textAlign: "center",
     },

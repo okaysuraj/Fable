@@ -47,7 +47,7 @@ export function MotionPressable({
         setPressed(true);
         scale.set(
           withTiming(feedbackScale, {
-            duration: 90,
+            duration: 65,
             reduceMotion: ReduceMotion.System,
           }),
         );
@@ -58,7 +58,7 @@ export function MotionPressable({
         scale.set(
           withSpring(1, {
             stiffness: 420,
-            damping: 30,
+            damping: 36,
             mass: 0.7,
             overshootClamping: true,
             reduceMotion: ReduceMotion.System,

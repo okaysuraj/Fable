@@ -2,7 +2,6 @@ import { useRef, useState } from "react";
 import {
   ActivityIndicator,
   Alert,
-  Modal,
   ScrollView,
   StyleSheet,
   Switch,
@@ -10,7 +9,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useReducedMotion } from "react-native-reanimated";
 import { Fonts } from "@/constants/theme";
 import {
   useBrutalStyles,
@@ -23,6 +21,8 @@ import { AppIcon } from "./ui/AppIcon";
 import { MotionPressable } from "./ui/MotionPressable";
 import { BrutalButton } from "./brutal/BrutalButton";
 import { enableNotifications } from "@/services/notifications";
+import { TaskModal } from "./ui/TaskModal";
+import { SheetHeader } from "./ui/SheetHeader";
 
 export function SettingsModalView({
   visible,
@@ -44,7 +44,6 @@ export function SettingsModalView({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const pending = useRef(false);
-  const reducedMotion = useReducedMotion();
   const changeTheme = async (dark: boolean) => {
     if (pending.current) return;
     pending.current = true;
@@ -87,29 +86,19 @@ export function SettingsModalView({
     }
   };
   return (
-    <Modal
+    <TaskModal
       visible={visible}
-      presentationStyle="fullScreen"
-      animationType={reducedMotion ? "none" : "slide"}
       onRequestClose={() => {
         if (!saving) onClose();
       }}
     >
       <SafeAreaView style={styles.screen}>
-        <View style={styles.header}>
-          <MotionPressable
-            accessibilityRole="button"
-            accessibilityLabel="Close settings"
-            disabled={saving}
-            onPress={onClose}
-            style={styles.iconButton}
-          >
-            <AppIcon name="back" />
-          </MotionPressable>
-          <Text accessibilityRole="header" style={styles.title}>
-            Settings
-          </Text>
-        </View>
+        <SheetHeader
+          title="Settings"
+          subtitle="Make yourself at home."
+          busy={saving}
+          onClose={onClose}
+        />
         <ScrollView contentContainerStyle={styles.body}>
           <Text style={styles.sectionTitle}>APPEARANCE</Text>
           <View style={styles.card}>
@@ -256,30 +245,16 @@ export function SettingsModalView({
           />
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </TaskModal>
   );
 }
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
     screen: { flex: 1, backgroundColor: colors.bgSidebar },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      padding: 12,
-      backgroundColor: colors.bgPaper,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    iconButton: {
-      width: 48,
-      height: 48,
-      alignItems: "center",
-      justifyContent: "center",
-    },
-    title: { fontFamily: Fonts.medium, color: colors.ink, fontSize: 20 },
     body: {
-      padding: 22,
-      gap: 12,
+      padding: 20,
+      paddingBottom: 40,
+      gap: 10,
       maxWidth: 600,
       width: "100%",
       alignSelf: "center",
@@ -292,8 +267,19 @@ const createStyles = (colors: BrutalPalette) =>
       marginTop: 20,
       paddingHorizontal: 6,
     },
-    card: { borderRadius: 18, backgroundColor: colors.bgCard, padding: 16 },
-    row: { flexDirection: "row", alignItems: "center", gap: 14, minHeight: 68 },
+    card: {
+      borderRadius: 20,
+      backgroundColor: colors.bgCard,
+      paddingHorizontal: 16,
+      paddingVertical: 8,
+    },
+    row: {
+      flexDirection: "row",
+      alignItems: "center",
+      gap: 12,
+      minHeight: 72,
+      paddingVertical: 10,
+    },
     rowBody: { flex: 1 },
     symbol: {
       width: 38,
@@ -303,7 +289,12 @@ const createStyles = (colors: BrutalPalette) =>
       justifyContent: "center",
       alignItems: "center",
     },
-    label: { fontFamily: Fonts.medium, fontSize: 16, color: colors.ink },
+    label: {
+      fontFamily: Fonts.sans,
+      fontWeight: "500",
+      fontSize: 17,
+      color: colors.ink,
+    },
     detail: {
       fontFamily: Fonts.sans,
       fontSize: 13,

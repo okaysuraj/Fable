@@ -8,7 +8,14 @@ import {
   useState,
   type ReactNode,
 } from "react";
-import { AppState, Modal, ScrollView, Text, View } from "react-native";
+import {
+  AppState,
+  Modal,
+  ScrollView,
+  StatusBar,
+  Text,
+  View,
+} from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import type { MediaStream, RTCView } from "react-native-webrtc";
 import {
@@ -18,7 +25,8 @@ import {
 import { subscribeNativeCalls } from "@/services/nativeCalls";
 import { api } from "@/services/api";
 import type { User } from "@/types/chat";
-import { useBrutalTheme } from "@/hooks/use-brutal-theme";
+import { BrutalThemeProvider, useBrutalTheme } from "@/hooks/use-brutal-theme";
+import { useReducedMotion } from "react-native-reanimated";
 import { MotionPressable } from "../ui/MotionPressable";
 import { AppIcon } from "../ui/AppIcon";
 import { UserAvatar } from "../ui/UserAvatar";
@@ -40,6 +48,7 @@ export function GroupCallingProvider({
   onActiveChange: (active: boolean) => void;
 }) {
   const colors = useBrutalTheme();
+  const reducedMotion = useReducedMotion();
   const connection = useRef<GroupCallConnection | null>(null);
   const [state, setState] = useState<{
     nativeId?: string;
@@ -142,7 +151,7 @@ export function GroupCallingProvider({
       {children}
       <Modal
         visible={state !== null}
-        animationType="slide"
+        animationType={reducedMotion ? "fade" : "slide"}
         presentationStyle="fullScreen"
         onRequestClose={() => {
           const active = connection.current;
@@ -150,176 +159,214 @@ export function GroupCallingProvider({
           else setState(null);
         }}
       >
-        <SafeAreaView style={{ flex: 1, backgroundColor: colors.bgPaper }}>
-          <ScrollView contentContainerStyle={{ padding: 24, gap: 20 }}>
-            <Text
-              accessibilityRole="header"
-              style={{ fontSize: 28, fontWeight: "600", color: colors.ink }}
-            >
-              {state?.name}
-            </Text>
-            <Text
-              accessibilityLiveRegion="polite"
-              style={{ color: colors.inkMuted }}
-            >
-              {state?.error ||
-                (state?.phase === "connecting"
-                  ? "Connecting to group call…"
-                  : state?.phase === "ended"
-                    ? "Call ended"
-                    : "Group call")}
-            </Text>
-            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
-              {participantIds
-                .split(",")
-                .filter(Boolean)
-                .map((id) => {
-                  const profile = profiles.find((entry) => entry.id === id);
-                  const video = state?.remote.find(
-                    (stream) => stream.userId === id && stream.kind === "video",
-                  );
-                  return (
-                    <View
-                      key={id}
-                      style={{
-                        width: "47%",
-                        minHeight: 180,
-                        backgroundColor: colors.bgCard,
-                        borderRadius: 20,
-                        padding: 12,
-                        alignItems: "center",
-                        justifyContent: "center",
-                        gap: 8,
-                      }}
-                    >
-                      {video && Video ? (
-                        <Video
-                          streamURL={video.stream.toURL()}
-                          objectFit="cover"
-                          style={{
-                            width: "100%",
-                            height: 160,
-                            borderRadius: 12,
-                          }}
-                        />
-                      ) : profile ? (
-                        <UserAvatar user={profile} size={60} />
-                      ) : (
-                        <AppIcon name="profile" size={48} />
-                      )}
-                      <Text style={{ color: colors.ink }}>
-                        {profile?.name || "Participant"}
-                      </Text>
-                    </View>
-                  );
-                })}
-            </View>
-            {!participantIds && state?.phase === "connected" && (
-              <Text style={{ color: colors.inkMuted }}>
-                You’re the first person here. Other group members can join from
-                the chat.
-              </Text>
-            )}
-            {state?.local?.getVideoTracks().length && Video ? (
-              <Video
-                streamURL={state.local.toURL()}
-                mirror={frontCamera}
-                objectFit="cover"
-                style={{
-                  width: 140,
-                  height: 180,
-                  alignSelf: "center",
-                  borderRadius: 16,
-                }}
-              />
-            ) : null}
-            <View
-              style={{
-                flexDirection: "row",
-                flexWrap: "wrap",
-                justifyContent: "center",
-                gap: 16,
+        <BrutalThemeProvider mode="dark">
+          <StatusBar barStyle="light-content" />
+          <SafeAreaView
+            style={{ flex: 1, backgroundColor: colors.callBackground }}
+          >
+            <ScrollView
+              contentContainerStyle={{
+                padding: 24,
+                gap: 20,
+                maxWidth: 680,
+                width: "100%",
+                alignSelf: "center",
+                flexGrow: 1,
               }}
             >
-              {state?.phase !== "ended" && (
+              <Text
+                style={{
+                  color: "#B6C6DC",
+                  textAlign: "center",
+                  fontSize: 14,
+                  marginTop: 12,
+                }}
+              >
+                Fable group call
+              </Text>
+              <Text
+                accessibilityRole="header"
+                style={{
+                  fontSize: 30,
+                  lineHeight: 36,
+                  fontWeight: "600",
+                  color: "#FFFFFF",
+                  textAlign: "center",
+                }}
+              >
+                {state?.name}
+              </Text>
+              <Text
+                accessibilityLiveRegion="polite"
+                style={{ color: "#B6C6DC", textAlign: "center" }}
+              >
+                {state?.error ||
+                  (state?.phase === "connecting"
+                    ? "Connecting to group call…"
+                    : state?.phase === "ended"
+                      ? "Call ended"
+                      : "Group call")}
+              </Text>
+              <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 12 }}>
+                {participantIds
+                  .split(",")
+                  .filter(Boolean)
+                  .map((id) => {
+                    const profile = profiles.find((entry) => entry.id === id);
+                    const video = state?.remote.find(
+                      (stream) =>
+                        stream.userId === id && stream.kind === "video",
+                    );
+                    return (
+                      <View
+                        key={id}
+                        style={{
+                          width: "47%",
+                          minHeight: 180,
+                          backgroundColor: colors.callSurface,
+                          borderRadius: 20,
+                          padding: 12,
+                          alignItems: "center",
+                          justifyContent: "center",
+                          gap: 8,
+                        }}
+                      >
+                        {video && Video ? (
+                          <Video
+                            streamURL={video.stream.toURL()}
+                            objectFit="cover"
+                            style={{
+                              width: "100%",
+                              height: 160,
+                              borderRadius: 12,
+                            }}
+                          />
+                        ) : profile ? (
+                          <UserAvatar user={profile} size={60} />
+                        ) : (
+                          <AppIcon name="profile" size={48} />
+                        )}
+                        <Text style={{ color: "#FFFFFF" }}>
+                          {profile?.name || "Participant"}
+                        </Text>
+                      </View>
+                    );
+                  })}
+              </View>
+              {!participantIds && state?.phase === "connected" && (
+                <Text style={{ color: "#B6C6DC", textAlign: "center" }}>
+                  You’re the first person here. Other group members can join
+                  from the chat.
+                </Text>
+              )}
+              {state?.local?.getVideoTracks().length && Video ? (
+                <Video
+                  streamURL={state.local.toURL()}
+                  mirror={frontCamera}
+                  objectFit="cover"
+                  style={{
+                    width: 140,
+                    height: 180,
+                    alignSelf: "center",
+                    borderRadius: 16,
+                  }}
+                />
+              ) : null}
+              <View
+                style={{
+                  flexDirection: "row",
+                  flexWrap: "wrap",
+                  justifyContent: "center",
+                  gap: 16,
+                }}
+              >
+                {state?.phase !== "ended" && (
+                  <MotionPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      muted ? "Unmute microphone" : "Mute microphone"
+                    }
+                    onPress={() => {
+                      connection.current?.mute(!muted);
+                      setMuted(!muted);
+                    }}
+                    style={{
+                      padding: 20,
+                      borderRadius: 30,
+                      backgroundColor: colors.callSurface,
+                      borderWidth: muted ? 2 : 0,
+                      borderColor: "#B8D6FF",
+                    }}
+                  >
+                    <AppIcon
+                      name={muted ? "microphoneOff" : "microphone"}
+                      size={26}
+                    />
+                  </MotionPressable>
+                )}
+                {state?.local?.getVideoTracks().length &&
+                state.phase !== "ended" ? (
+                  <MotionPressable
+                    accessibilityRole="button"
+                    accessibilityLabel={
+                      cameraOff ? "Enable camera" : "Disable camera"
+                    }
+                    onPress={() => {
+                      connection.current?.camera(cameraOff);
+                      setCameraOff(!cameraOff);
+                    }}
+                    style={{
+                      padding: 20,
+                      borderRadius: 30,
+                      backgroundColor: colors.callSurface,
+                      borderWidth: cameraOff ? 2 : 0,
+                      borderColor: "#B8D6FF",
+                    }}
+                  >
+                    <AppIcon
+                      name={cameraOff ? "videoOff" : "video"}
+                      size={26}
+                    />
+                  </MotionPressable>
+                ) : null}
+                {state?.phase !== "ended" && (
+                  <CallAudioOutput nativeId={state?.nativeId} />
+                )}
+                {state?.phase !== "ended" &&
+                  state?.local &&
+                  state.local.getVideoTracks().length > 0 &&
+                  !cameraOff && (
+                    <CallSwitchCamera
+                      stream={state.local}
+                      onSwitched={() => setFrontCamera((value) => !value)}
+                    />
+                  )}
                 <MotionPressable
                   accessibilityRole="button"
                   accessibilityLabel={
-                    muted ? "Unmute microphone" : "Mute microphone"
+                    state?.phase === "ended" ? "Close call" : "Leave call"
                   }
                   onPress={() => {
-                    connection.current?.mute(!muted);
-                    setMuted(!muted);
+                    const active = connection.current;
+                    if (active) void active.close();
+                    else setState(null);
                   }}
                   style={{
                     padding: 20,
                     borderRadius: 30,
-                    backgroundColor: colors.bgCard,
+                    backgroundColor: "#D9304F",
                   }}
                 >
                   <AppIcon
-                    name={muted ? "microphoneOff" : "microphone"}
+                    name={state?.phase === "ended" ? "close" : "call"}
                     size={26}
+                    color="#FFFFFF"
                   />
                 </MotionPressable>
-              )}
-              {state?.local?.getVideoTracks().length &&
-              state.phase !== "ended" ? (
-                <MotionPressable
-                  accessibilityRole="button"
-                  accessibilityLabel={
-                    cameraOff ? "Enable camera" : "Disable camera"
-                  }
-                  onPress={() => {
-                    connection.current?.camera(cameraOff);
-                    setCameraOff(!cameraOff);
-                  }}
-                  style={{
-                    padding: 20,
-                    borderRadius: 30,
-                    backgroundColor: colors.bgCard,
-                  }}
-                >
-                  <AppIcon name={cameraOff ? "videoOff" : "video"} size={26} />
-                </MotionPressable>
-              ) : null}
-              {state?.phase !== "ended" && (
-                <CallAudioOutput nativeId={state?.nativeId} />
-              )}
-              {state?.phase !== "ended" &&
-                state?.local &&
-                state.local.getVideoTracks().length > 0 &&
-                !cameraOff && (
-                  <CallSwitchCamera
-                    stream={state.local}
-                    onSwitched={() => setFrontCamera((value) => !value)}
-                  />
-                )}
-              <MotionPressable
-                accessibilityRole="button"
-                accessibilityLabel={
-                  state?.phase === "ended" ? "Close call" : "Leave call"
-                }
-                onPress={() => {
-                  const active = connection.current;
-                  if (active) void active.close();
-                  else setState(null);
-                }}
-                style={{
-                  padding: 20,
-                  borderRadius: 30,
-                  backgroundColor: "#D9304F",
-                }}
-              >
-                <AppIcon
-                  name={state?.phase === "ended" ? "close" : "call"}
-                  size={26}
-                  color="#FFFFFF"
-                />
-              </MotionPressable>
-            </View>
-          </ScrollView>
-        </SafeAreaView>
+              </View>
+            </ScrollView>
+          </SafeAreaView>
+        </BrutalThemeProvider>
       </Modal>
     </Context.Provider>
   );

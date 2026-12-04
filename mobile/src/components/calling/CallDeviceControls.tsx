@@ -175,17 +175,17 @@ export function CallSwitchCamera({
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
     control: {
-      minHeight: 64,
-      minWidth: 68,
+      minHeight: 80,
+      minWidth: 82,
       padding: 12,
-      borderRadius: 22,
+      borderRadius: 28,
       alignItems: "center",
       justifyContent: "center",
       gap: 5,
-      backgroundColor: colors.bgCardAlt,
+      backgroundColor: colors.callSurface,
     },
     disabled: { opacity: 0.4 },
-    label: { fontFamily: Fonts.medium, color: colors.ink, fontSize: 12 },
+    label: { fontFamily: Fonts.medium, color: "#FFFFFF", fontSize: 13 },
     scrim: {
       flex: 1,
       padding: 24,

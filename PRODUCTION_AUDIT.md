@@ -1,5 +1,20 @@
 # Fable production readiness — current status
 
+## Mobile Apple design overhaul — 22 October 2026
+
+Status: implemented across the mobile presentation layer using `.agents/skills/apple-design/SKILL.md`. Scope includes authentication/loading states, Chats, People, Calls, the composer, message bubbles/actions/media, navigation, profile, settings, search, chat details, new groups and group administration. Shared native type/color tokens, task headers/sheets, empty states, iOS material surfaces and transparency/contrast preferences replace the inconsistent previous treatments. The web client, services/API contracts, identity code, database and authorization were not changed. No test, fixture, harness or CI files were added.
+
+Verification:
+
+- `npm --prefix mobile run check`: formatting, strict TypeScript and Expo lint pass with no warnings on the final source.
+- `npx expo export --platform android --platform ios --max-workers 2 --output-dir dist` from `mobile/`: both platforms export successfully. Android bundles 2,088 modules (approximately 5.7 MB Hermes); iOS bundles 2,001 modules (approximately 5.5 MB Hermes). These are JavaScript bundles, not signed installed applications.
+- Chrome inspection of the running Expo web client covered signed-out presentation at 320/393-point widths and 393-point dark mode. Screenshots were inspected; the document had no horizontal overflow at those sizes. Password-reset navigation, registration fields, password visibility and returning to sign-in worked in the preview. No email or authentication mutation was submitted. This preview does not establish native typography/material/gesture behavior or authenticated-screen acceptance.
+- Git whitespace checking passes. No backend, schema or database verification was necessary for this presentation-only change.
+
+Dependency information remains visible: `expo install --check` reports four existing patch mismatches (Expo 57.0.30 vs ~57.0.31, Notifications 57.0.23 vs ~57.0.24, Router 57.0.28 vs ~57.0.29, Sharing 57.0.23 vs ~57.0.24). Expo Doctor passes 19/21 checks and reports those mismatches plus existing CallKeep/WebRTC New Architecture warnings and missing directory metadata for Ionicons/fable-voip. `npm audit` reports 21 high advisories in the mobile dependency tree; the lockfile delta adds only `expo-blur 57.0.3`, which has no reported advisory. No incompatible automatic audit fix or suppression was applied.
+
+The new native blur module requires rebuilding existing development clients. Physical-device acceptance remains outstanding for authenticated journeys, keyboard/safe-area handling, the final row under floating tabs, Dynamic Type, accessibility focus, Reduce Motion/Transparency, interrupted drawer gestures and actual media/calls. Follow the current walkthrough in `DESIGN.md`. This UI work does not certify production readiness or resolve historical feature-parity gaps.
+
 ## Compact mobile drawer and coordinated motion — 20 October 2026
 
 The mobile navigation drawer now uses about 74% of phone width, normally 240–288 logical points, rather than nearly the full viewport. Tablets cap at 288; at least 72 points remain visible. The chat translates left with the revealing panel through one shared animation value. Opening uses a 300 ms ease-out; closing takes up to 220 ms, adjusted for drag distance. The backdrop dims to 12%. Grabbing the panel during opening starts from its current position, and cancelled drags restore both surfaces together. The modal renders outside the translated content and begins opening on presentation. Existing actions, dismissal routes, read-marker pause and reduced motion remain.

@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   ScrollView,
   StyleSheet,
@@ -11,7 +10,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useReducedMotion } from "react-native-reanimated";
 import { api } from "@/services/api";
 import type { Channel, User } from "@/types/chat";
 import type { PhoneContact } from "@/hooks/use-phone-contacts";
@@ -26,6 +24,8 @@ import { MotionPressable } from "./ui/MotionPressable";
 import { SearchField } from "./ui/SearchField";
 import { UserAvatar } from "./ui/UserAvatar";
 import { PhoneContactsList } from "./PhoneContactsList";
+import { TaskModal } from "./ui/TaskModal";
+import { SheetHeader } from "./ui/SheetHeader";
 
 export function NewGroupModal({
   currentUser,
@@ -38,7 +38,6 @@ export function NewGroupModal({
 }) {
   const colors = useBrutalTheme();
   const styles = useBrutalStyles(createStyles);
-  const reducedMotion = useReducedMotion();
   const [step, setStep] = useState<"people" | "name">("people");
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<PhoneContact[]>([]);
@@ -82,10 +81,8 @@ export function NewGroupModal({
   const canContinue =
     selected.length > 0 && (step === "people" || name.trim().length > 0);
   return (
-    <Modal
+    <TaskModal
       visible
-      presentationStyle="fullScreen"
-      animationType={reducedMotion ? "none" : "slide"}
       onShow={() => search.current?.focus()}
       onRequestClose={() => {
         if (busy) return;
@@ -98,54 +95,40 @@ export function NewGroupModal({
           style={styles.flex}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.header}>
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                step === "people" ? "Cancel new group" : "Back to contacts"
-              }
-              disabled={busy}
-              onPress={() =>
-                step === "people" ? onClose() : setStep("people")
-              }
-              style={styles.iconButton}
-            >
-              <AppIcon name="back" />
-            </MotionPressable>
-            <View style={styles.headerBody}>
-              <Text accessibilityRole="header" style={styles.title}>
-                {step === "people" ? "New Group" : "Name your group"}
-              </Text>
-              <Text style={styles.subtitle}>
-                {selected.length
-                  ? `${selected.length} ${selected.length === 1 ? "person" : "people"} selected`
-                  : "Select at least one person"}
-              </Text>
-            </View>
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel={
-                step === "people" ? "Continue to group name" : "Create group"
-              }
-              accessibilityState={{ disabled: busy || !canContinue, busy }}
-              disabled={busy || !canContinue}
-              onPress={() => {
-                if (step === "people") {
-                  setStep("name");
-                } else void submit();
-              }}
-              style={[styles.next, !canContinue && { opacity: 0.35 }]}
-            >
-              {busy ? (
-                <ActivityIndicator color={colors.onPrimary} />
-              ) : (
-                <AppIcon
-                  name={step === "people" ? "next" : "check"}
-                  color={colors.onPrimary}
-                />
-              )}
-            </MotionPressable>
-          </View>
+          <SheetHeader
+            title={step === "people" ? "New group" : "Name your group"}
+            subtitle={
+              selected.length
+                ? `${selected.length} ${selected.length === 1 ? "person" : "people"} selected`
+                : "Good conversations start with good company."
+            }
+            onClose={onClose}
+            busy={busy}
+            action={
+              <MotionPressable
+                accessibilityRole="button"
+                accessibilityLabel={
+                  step === "people" ? "Continue to group name" : "Create group"
+                }
+                accessibilityState={{ disabled: busy || !canContinue, busy }}
+                disabled={busy || !canContinue}
+                onPress={() => {
+                  if (step === "people") {
+                    setStep("name");
+                  } else void submit();
+                }}
+                style={[styles.next, !canContinue && { opacity: 0.35 }]}
+              >
+                {busy ? (
+                  <ActivityIndicator color={colors.onPrimary} />
+                ) : (
+                  <Text style={styles.nextText}>
+                    {step === "people" ? "Next" : "Create"}
+                  </Text>
+                )}
+              </MotionPressable>
+            }
+          />
           {error ? (
             <Text accessibilityRole="alert" style={styles.error}>
               {error}
@@ -221,6 +204,16 @@ export function NewGroupModal({
               keyboardShouldPersistTaps="handled"
               contentContainerStyle={styles.details}
             >
+              <MotionPressable
+                accessibilityRole="button"
+                accessibilityLabel="Back to selected people"
+                disabled={busy}
+                onPress={() => setStep("people")}
+                style={styles.backLink}
+              >
+                <AppIcon name="back" size={20} />
+                <Text style={styles.backText}>People</Text>
+              </MotionPressable>
               <View style={styles.groupIcon}>
                 <AppIcon name="people" size={40} />
               </View>
@@ -253,23 +246,13 @@ export function NewGroupModal({
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </Modal>
+    </TaskModal>
   );
 }
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    screen: { flex: 1, backgroundColor: colors.bgPaper },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      padding: 12,
-      gap: 8,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    headerBody: { flex: 1 },
-    title: { fontFamily: Fonts.medium, color: colors.ink, fontSize: 20 },
+    screen: { flex: 1, backgroundColor: colors.bgSidebar },
     subtitle: {
       fontFamily: Fonts.sans,
       color: colors.inkMuted,
@@ -277,20 +260,29 @@ const createStyles = (colors: BrutalPalette) =>
       lineHeight: 20,
       marginTop: 4,
     },
-    iconButton: {
-      width: 44,
-      height: 48,
-      alignItems: "center",
-      justifyContent: "center",
-    },
     next: {
-      width: 44,
+      minWidth: 54,
       height: 44,
       borderRadius: 22,
+      paddingHorizontal: 14,
       backgroundColor: colors.primary,
       alignItems: "center",
       justifyContent: "center",
     },
+    nextText: {
+      color: colors.onPrimary,
+      fontFamily: Fonts.semibold,
+      fontWeight: "600",
+      fontSize: 15,
+    },
+    backLink: {
+      flexDirection: "row",
+      alignItems: "center",
+      minHeight: 44,
+      gap: 4,
+      alignSelf: "flex-start",
+    },
+    backText: { color: colors.primary, fontFamily: Fonts.sans, fontSize: 17 },
     search: { padding: 18 },
     chips: { maxHeight: 52 },
     chipContent: { paddingHorizontal: 20, gap: 8, paddingBottom: 8 },
@@ -309,7 +301,13 @@ const createStyles = (colors: BrutalPalette) =>
       fontSize: 13,
       maxWidth: 150,
     },
-    details: { padding: 24, gap: 14 },
+    details: {
+      padding: 24,
+      gap: 14,
+      maxWidth: 600,
+      width: "100%",
+      alignSelf: "center",
+    },
     groupIcon: {
       width: 88,
       height: 88,
@@ -331,7 +329,7 @@ const createStyles = (colors: BrutalPalette) =>
       fontSize: 20,
       color: colors.ink,
       padding: 16,
-      backgroundColor: colors.bgCardAlt,
+      backgroundColor: colors.bgCard,
       borderRadius: 14,
       minHeight: 56,
     },

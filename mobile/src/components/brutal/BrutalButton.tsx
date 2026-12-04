@@ -41,7 +41,7 @@ export const BrutalButton: React.FC<BrutalButtonProps> = ({
     blue: colors.accentBlue,
     green: colors.selection,
     dark: colors.ink,
-    outline: "transparent",
+    outline: colors.bgCardAlt,
   };
   const foregrounds = {
     yellow: colors.onPrimary,
@@ -49,12 +49,12 @@ export const BrutalButton: React.FC<BrutalButtonProps> = ({
     blue: colors.onPrimary,
     green: colors.selectionInk,
     dark: colors.bgCard,
-    outline: colors.inkSecondary,
+    outline: colors.primary,
   };
   const sizes = {
-    sm: { paddingVertical: 9, paddingHorizontal: 13, fontSize: 13 },
-    md: { paddingVertical: 12, paddingHorizontal: 18, fontSize: 14 },
-    lg: { paddingVertical: 15, paddingHorizontal: 22, fontSize: 15 },
+    sm: { paddingVertical: 10, paddingHorizontal: 14, fontSize: 14 },
+    md: { paddingVertical: 13, paddingHorizontal: 20, fontSize: 16 },
+    lg: { paddingVertical: 16, paddingHorizontal: 24, fontSize: 17 },
   };
   const { fontSize, ...padding } = sizes[size];
   return (
@@ -74,7 +74,7 @@ export const BrutalButton: React.FC<BrutalButtonProps> = ({
               : pressed && variant === "yellow"
                 ? colors.primaryHover
                 : backgrounds[variant],
-          borderColor: variant === "outline" ? colors.border : "transparent",
+          borderColor: "transparent",
           opacity: disabled ? 0.45 : pressed ? 0.85 : 1,
         },
         style,
@@ -103,13 +103,13 @@ const createStyles = (_colors: BrutalPalette) =>
       justifyContent: "center",
       gap: 8,
       borderWidth: 1,
-      borderRadius: 14,
+      borderRadius: 16,
     },
     text: {
       flexShrink: 1,
       textAlign: "center",
       fontFamily: Fonts.semibold,
-      fontWeight: "400",
-      lineHeight: 21,
+      fontWeight: "600",
+      lineHeight: 23,
     },
   });

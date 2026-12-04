@@ -8,7 +8,6 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   SectionList,
   Share,
@@ -18,7 +17,6 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useReducedMotion } from "react-native-reanimated";
 import {
   api,
   Workspace,
@@ -31,6 +29,8 @@ import { BrutalButton } from "./brutal/BrutalButton";
 import { BrutalInput } from "./brutal/BrutalInput";
 import { useDirectory } from "./useDirectory";
 import { DirectoryControls } from "./DirectoryControls";
+import { SheetHeader } from "./ui/SheetHeader";
+import { TaskModal } from "./ui/TaskModal";
 
 interface Props {
   onClose: () => void;
@@ -78,7 +78,6 @@ export function WorkspaceManagerModal({
   const [confirmation, setConfirmation] = useState<Confirmation | null>(null);
   const inFlight = useRef(false);
   const mounted = useRef(true);
-  const reduceMotion = useReducedMotion();
   useEffect(() => {
     mounted.current = true;
     const controller = new AbortController();
@@ -187,9 +186,8 @@ export function WorkspaceManagerModal({
     onClose();
   };
   return (
-    <Modal
+    <TaskModal
       visible
-      animationType={reduceMotion ? "none" : "slide"}
       onRequestClose={() => {
         if (!busy) onClose();
       }}
@@ -199,16 +197,12 @@ export function WorkspaceManagerModal({
           style={styles.container}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.header}>
-            <Text style={styles.title}>Group</Text>
-            <BrutalButton
-              title="Close"
-              size="sm"
-              variant="outline"
-              disabled={busy}
-              onPress={onClose}
-            />
-          </View>
+          <SheetHeader
+            title="Group access"
+            subtitle="Your groups, invitations and people."
+            onClose={onClose}
+            busy={busy}
+          />
           <SectionList<Row>
             sections={loading ? [] : sections}
             keyExtractor={(row) =>
@@ -672,31 +666,24 @@ export function WorkspaceManagerModal({
           />
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </Modal>
+    </TaskModal>
   );
 }
 const createStyles = (BrutalColors: BrutalPalette) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: BrutalColors.bgPaper },
-    header: {
-      padding: 16,
-      borderBottomWidth: 1,
-      borderColor: BrutalColors.border,
-      flexDirection: "row",
-      justifyContent: "space-between",
-      alignItems: "center",
+    container: { flex: 1, backgroundColor: BrutalColors.bgSidebar },
+    body: {
+      padding: 20,
+      paddingBottom: 40,
+      gap: 16,
+      maxWidth: 640,
+      width: "100%",
+      alignSelf: "center",
     },
-    title: {
-      fontFamily: Fonts.display,
-      fontWeight: "400",
-      fontSize: 22,
-      color: BrutalColors.ink,
-    },
-    body: { padding: 20, gap: 16 },
     stack: { gap: 16 },
     heading: {
       fontFamily: Fonts.semibold,
-      fontWeight: "400",
+      fontWeight: "600",
       fontSize: 16,
       marginTop: 16,
       color: BrutalColors.ink,
@@ -715,7 +702,8 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     },
     workspace: {
       padding: 14,
-      borderWidth: 1,
+      borderWidth: 0,
+      borderRadius: 20,
       borderColor: BrutalColors.border,
       gap: 12,
       backgroundColor: BrutalColors.bgCard,

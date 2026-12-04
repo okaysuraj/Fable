@@ -1,6 +1,14 @@
 # Fable implementation handoff for Gemini
 
-Updated: 20 October 2026. Read this file with `ARCHITECTURE.md` and the Fable overrides at the top of `AGENTS.md`.
+Updated: 22 October 2026. Read this file with `ARCHITECTURE.md` and the Fable overrides at the top of `AGENTS.md`.
+
+## Mobile Apple design overhaul — 22 October 2026
+
+The user's current request applies the local Apple design skill across the mobile UI. Preserve the new system typography, blue/neutral conversation palette, floating tab dock, scrolling large titles, grouped account screens, shared task-sheet headers and dark calling surfaces. The old green/beige wallpaper treatment is removed. New chat is in the toolbar; Camera, Photos and Files are in the composer's plus menu. Directory rows still use actual backend profiles, previews, dates and unread counts. The 344-point tablet list retains the existing two-column structure.
+
+Reusable presentation components live in `mobile/src/components/ui/{SheetHeader,TaskModal,EmptyState,MaterialSurface}.tsx`. Native iOS tasks use page sheets; Android keeps full-screen modals. Pending saves retain close guards. `use-interface-preferences.tsx` supplies system transparency/contrast preferences. SDK-compatible `expo-blur ~57.0.3` is the sole added dependency, so rebuild development clients. Android uses solid chrome. The right drawer now permits grabbing/reversing a closing transition and uses velocity projection before spring settling.
+
+Existing API adapters, Firebase/development identity code, membership authorization, database records and web source were not changed. No test suites, fixtures or CI were added. See `PRODUCTION_AUDIT.md` for the exact verification and existing dependency warnings. Browser visual inspection covered signed-out screens only; signed-in journeys, native gestures/materials, screen readers, large text and two-person calls still need physical-device acceptance.
 
 ## Mobile right navigation drawer — latest request, 20 October 2026
 

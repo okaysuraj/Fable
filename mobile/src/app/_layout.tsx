@@ -7,6 +7,7 @@ import * as SplashScreen from "expo-splash-screen";
 import { StatusBar, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 import { BrutalThemeProvider, useBrutalTheme } from "@/hooks/use-brutal-theme";
+import { InterfacePreferencesProvider } from "@/hooks/use-interface-preferences";
 
 SplashScreen.preventAutoHideAsync().catch(() => {});
 
@@ -25,9 +26,11 @@ export default function RootLayout() {
 
   return (
     <GestureHandlerRootView style={{ flex: 1 }}>
-      <BrutalThemeProvider mode={scheme === "dark" ? "dark" : "light"}>
-        <Routes />
-      </BrutalThemeProvider>
+      <InterfacePreferencesProvider>
+        <BrutalThemeProvider mode={scheme === "dark" ? "dark" : "light"}>
+          <Routes />
+        </BrutalThemeProvider>
+      </InterfacePreferencesProvider>
     </GestureHandlerRootView>
   );
 }

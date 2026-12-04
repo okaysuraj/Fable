@@ -4,7 +4,6 @@ import { useCallback, useState } from "react";
 import {
   FlatList,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   StyleSheet,
   Switch,
@@ -12,12 +11,13 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useReducedMotion } from "react-native-reanimated";
 import { Fonts } from "@/constants/theme";
 import { api, DirectoryOptions } from "@/services/api";
 import { BrutalButton } from "./brutal/BrutalButton";
 import { useDirectory } from "./useDirectory";
 import { DirectoryControls } from "./DirectoryControls";
+import { TaskModal } from "./ui/TaskModal";
+import { SheetHeader } from "./ui/SheetHeader";
 
 interface Props {
   channelId: string;
@@ -43,27 +43,20 @@ export function MessageSearchModal({
     [workspaceScope, channelId],
   );
   const results = useDirectory(load, query.trim().length >= 2);
-  const reduceMotion = useReducedMotion();
   return (
-    <Modal
-      visible
-      animationType={reduceMotion ? "none" : "slide"}
-      onRequestClose={onClose}
-    >
+    <TaskModal visible onRequestClose={onClose}>
       <SafeAreaView style={styles.container}>
         <KeyboardAvoidingView
           style={styles.container}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.header}>
-            <Text style={styles.title}>Search messages</Text>
-            <BrutalButton
-              title="Close"
-              size="sm"
-              variant="outline"
-              onPress={onClose}
-            />
-          </View>
+          <SheetHeader
+            title="Search messages"
+            subtitle={
+              workspaceScope ? "Across your accessible chats" : channelName
+            }
+            onClose={onClose}
+          />
           <FlatList
             data={query.trim().length >= 2 ? results.page?.data || [] : []}
             keyExtractor={(item) => item.message.id}
@@ -75,8 +68,7 @@ export function MessageSearchModal({
             ListHeaderComponent={
               <View style={styles.stack}>
                 <Text style={styles.copy}>
-                  Search the full server history, including messages outside the
-                  current page.
+                  Find a thought, a plan, or something worth coming back to.
                 </Text>
                 <View style={styles.row}>
                   <Text style={styles.copy}>All accessible group chats</Text>
@@ -155,29 +147,19 @@ export function MessageSearchModal({
           />
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </Modal>
+    </TaskModal>
   );
 }
 const createStyles = (BrutalColors: BrutalPalette) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: BrutalColors.bgPaper },
-    header: {
-      padding: 16,
-      borderBottomWidth: 1,
-      borderColor: BrutalColors.border,
-      flexDirection: "row",
-      alignItems: "center",
-      justifyContent: "space-between",
-      gap: 12,
+    container: { flex: 1, backgroundColor: BrutalColors.bgSidebar },
+    body: {
+      padding: 20,
+      gap: 16,
+      maxWidth: 640,
+      width: "100%",
+      alignSelf: "center",
     },
-    title: {
-      flex: 1,
-      fontFamily: Fonts.semibold,
-      fontWeight: "400",
-      fontSize: 18,
-      color: BrutalColors.ink,
-    },
-    body: { padding: 20, gap: 16 },
     stack: { gap: 12 },
     row: {
       flexDirection: "row",
@@ -188,15 +170,14 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     },
     card: {
       padding: 16,
-      borderWidth: 1,
-      borderColor: BrutalColors.border,
+      borderRadius: 20,
       backgroundColor: BrutalColors.bgCard,
       gap: 12,
     },
     heading: {
       fontFamily: Fonts.semibold,
       fontWeight: "400",
-      fontSize: 14,
+      fontSize: 15,
       color: BrutalColors.ink,
     },
     copy: {

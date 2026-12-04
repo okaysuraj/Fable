@@ -60,14 +60,19 @@ export function MediaComposer({
   const inFlight = useRef(false);
   const recording = useRef(false);
   const recordingOperation = useRef(false);
+  const choosing = useRef(false);
   const localFiles = useRef(new Set<string>());
-  const chooseAttachment = async (source: "library" | "file") => {
-    if (inFlight.current || recordingOperation.current) return;
+  const chooseAttachment = async (source: "library" | "file" | "camera") => {
+    if (inFlight.current || recordingOperation.current || choosing.current)
+      return;
+    choosing.current = true;
+    setBusy(true);
+    onBusy(true);
     setAttachmentMenu(false);
     setError("");
     try {
-      if (source === "library") {
-        const photo = await choosePhoto("library");
+      if (source !== "file") {
+        const photo = await choosePhoto(source);
         if (photo && mounted.current) await upload(photo.name, photo.uri);
       } else {
         const result = await DocumentPicker.getDocumentAsync({
@@ -84,6 +89,12 @@ export function MediaComposer({
             ? failure.message
             : "Couldn't choose this attachment.",
         );
+    } finally {
+      choosing.current = false;
+      if (mounted.current) {
+        setBusy(false);
+        onBusy(false);
+      }
     }
   };
   const upload = async (name: string, uri: string) => {
@@ -256,10 +267,10 @@ export function MediaComposer({
   return (
     <View
       style={{
-        paddingHorizontal: 6,
-        paddingVertical: 6,
-        gap: 6,
-        backgroundColor: colors.chatBackground,
+        paddingHorizontal: 12,
+        paddingVertical: 10,
+        gap: 10,
+        backgroundColor: colors.chatHeader,
       }}
     >
       {attachmentMenu && (
@@ -267,19 +278,34 @@ export function MediaComposer({
           accessibilityLabel="Choose attachment source"
           style={{
             flexDirection: "row",
-            gap: 12,
-            padding: 12,
-            borderRadius: 18,
-            backgroundColor: colors.chatReceived,
+            flexWrap: "wrap",
+            gap: 4,
+            padding: 8,
+            borderRadius: 22,
+            backgroundColor: colors.bgCard,
           }}
         >
+          <Pressable
+            accessibilityRole="button"
+            onPress={() => void chooseAttachment("camera")}
+            style={{
+              flex: 1,
+              alignItems: "center",
+              gap: 8,
+              padding: 12,
+              minWidth: 76,
+            }}
+          >
+            <AppIcon name="camera" size={28} color={colors.chatAccent} />
+            <Text style={{ color: colors.chatInk, fontSize: 13 }}>Camera</Text>
+          </Pressable>
           <Pressable
             accessibilityRole="button"
             onPress={() => void chooseAttachment("library")}
             style={{ flex: 1, alignItems: "center", gap: 6, padding: 12 }}
           >
             <AppIcon name="photos" size={28} color={colors.chatAccent} />
-            <Text style={{ color: colors.chatInk }}>Photo library</Text>
+            <Text style={{ color: colors.chatInk, fontSize: 13 }}>Photos</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -287,7 +313,7 @@ export function MediaComposer({
             style={{ flex: 1, alignItems: "center", gap: 6, padding: 12 }}
           >
             <AppIcon name="document" size={28} color={colors.chatAccent} />
-            <Text style={{ color: colors.chatInk }}>Files</Text>
+            <Text style={{ color: colors.chatInk, fontSize: 13 }}>Files</Text>
           </Pressable>
           <Pressable
             accessibilityRole="button"
@@ -299,71 +325,49 @@ export function MediaComposer({
           </Pressable>
         </View>
       )}
-      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 6 }}>
+      <View style={{ flexDirection: "row", alignItems: "flex-end", gap: 8 }}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Add attachment"
+          accessibilityState={{
+            expanded: attachmentMenu,
+            disabled:
+              disabled || busy || status.isRecording || assets.length >= 4,
+          }}
+          disabled={
+            disabled || busy || status.isRecording || assets.length >= 4
+          }
+          onPress={() => {
+            Keyboard.dismiss();
+            setAttachmentMenu((value) => !value);
+          }}
+          style={{
+            width: 44,
+            height: 48,
+            justifyContent: "center",
+            alignItems: "center",
+          }}
+        >
+          <AppIcon
+            name={attachmentMenu ? "close" : "add"}
+            size={29}
+            color={colors.chatAccent}
+          />
+        </Pressable>
         <View
           style={{
             flex: 1,
             flexDirection: "row",
             alignItems: "flex-end",
             borderRadius: 25,
-            backgroundColor: colors.chatReceived,
-            paddingLeft: 4,
-            paddingRight: 2,
+            backgroundColor: colors.chatComposer,
+            borderWidth: 1,
+            borderColor: colors.border,
+            paddingLeft: 2,
+            paddingRight: 10,
           }}
         >
           {children}
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Attach photo, video or file"
-            disabled={
-              disabled || busy || status.isRecording || assets.length >= 4
-            }
-            style={{ padding: 12, minHeight: 48, minWidth: 48 }}
-            onPress={() => {
-              Keyboard.dismiss();
-              setAttachmentMenu((value) => !value);
-            }}
-          >
-            <AppIcon name="attach" size={24} color={colors.chatMuted} />
-          </Pressable>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="Take a photo for this chat"
-            disabled={
-              disabled || busy || status.isRecording || assets.length >= 4
-            }
-            style={{
-              minHeight: 48,
-              minWidth: 42,
-              justifyContent: "center",
-              alignItems: "center",
-            }}
-            onPress={async () => {
-              if (inFlight.current || recordingOperation.current) return;
-              setBusy(true);
-              onBusy(true);
-              setError("");
-              try {
-                const photo = await choosePhoto("camera");
-                if (photo && mounted.current)
-                  await upload(photo.name, photo.uri);
-              } catch (failure) {
-                if (mounted.current)
-                  setError(
-                    failure instanceof Error
-                      ? failure.message
-                      : "Couldn't take this photo.",
-                  );
-              } finally {
-                if (mounted.current) {
-                  setBusy(false);
-                  onBusy(false);
-                }
-              }
-            }}
-          >
-            <AppIcon name="camera" size={24} color={colors.chatMuted} />
-          </Pressable>
         </View>
         {status.isRecording || !endControl ? (
           <Pressable

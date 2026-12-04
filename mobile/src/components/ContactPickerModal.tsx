@@ -1,9 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   Image,
   KeyboardAvoidingView,
-  Modal,
   Platform,
   StyleSheet,
   Text,
@@ -11,15 +9,14 @@ import {
   View,
 } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { useReducedMotion } from "react-native-reanimated";
 import { api } from "@/services/api";
 import { photoBytes, releasePhoto, type PhotoDraft } from "@/services/photos";
 import type { Channel, MediaAsset, User } from "@/types/chat";
 import type { PhoneContact } from "@/hooks/use-phone-contacts";
 import { useBrutalStyles, type BrutalPalette } from "@/hooks/use-brutal-theme";
-import { Fonts } from "@/constants/theme";
 import { AppIcon } from "./ui/AppIcon";
-import { MotionPressable } from "./ui/MotionPressable";
+import { TaskModal } from "./ui/TaskModal";
+import { SheetHeader } from "./ui/SheetHeader";
 import { SearchField } from "./ui/SearchField";
 import { PhoneContactsList } from "./PhoneContactsList";
 import { BrutalButton } from "./brutal/BrutalButton";
@@ -36,7 +33,6 @@ export function ContactPickerModal({
   onCreated: (chat: Channel) => Promise<void> | void;
 }) {
   const styles = useBrutalStyles(createStyles);
-  const reducedMotion = useReducedMotion();
   const [query, setQuery] = useState("");
   const [selected, setSelected] = useState<PhoneContact | null>(null);
   const [busy, setBusy] = useState(false);
@@ -117,10 +113,8 @@ export function ContactPickerModal({
     }
   };
   return (
-    <Modal
+    <TaskModal
       visible
-      presentationStyle="fullScreen"
-      animationType={reducedMotion ? "none" : "slide"}
       onShow={() => {
         if (!photo) search.current?.focus();
       }}
@@ -133,21 +127,16 @@ export function ContactPickerModal({
           style={styles.flex}
           behavior={Platform.OS === "ios" ? "padding" : undefined}
         >
-          <View style={styles.header}>
-            <MotionPressable
-              accessibilityRole="button"
-              accessibilityLabel={photo ? "Cancel photo" : "Close new chat"}
-              disabled={busy}
-              onPress={onClose}
-              style={styles.iconButton}
-            >
-              <AppIcon name="back" />
-            </MotionPressable>
-            <Text accessibilityRole="header" style={styles.title}>
-              {photo ? "Send photo" : "New chat"}
-            </Text>
-            {busy ? <ActivityIndicator /> : null}
-          </View>
+          <SheetHeader
+            title={photo ? "Send photo" : "New chat"}
+            subtitle={
+              photo
+                ? "Choose who to share this moment with."
+                : "Find someone. Start something good."
+            }
+            busy={busy}
+            onClose={onClose}
+          />
           {photo ? (
             <Image
               source={{ uri: photo.uri }}
@@ -203,32 +192,13 @@ export function ContactPickerModal({
           )}
         </KeyboardAvoidingView>
       </SafeAreaView>
-    </Modal>
+    </TaskModal>
   );
 }
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
     flex: { flex: 1 },
-    screen: { flex: 1, backgroundColor: colors.bgPaper },
-    header: {
-      flexDirection: "row",
-      alignItems: "center",
-      padding: 12,
-      borderBottomWidth: StyleSheet.hairlineWidth,
-      borderBottomColor: colors.border,
-    },
-    title: {
-      flex: 1,
-      color: colors.ink,
-      fontFamily: Fonts.medium,
-      fontSize: 20,
-    },
-    iconButton: {
-      width: 48,
-      height: 48,
-      alignItems: "center",
-      justifyContent: "center",
-    },
+    screen: { flex: 1, backgroundColor: colors.bgSidebar },
     preview: { height: 180, width: "100%", backgroundColor: colors.bgCardAlt },
     search: { padding: 18 },
     send: {

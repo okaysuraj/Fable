@@ -1,8 +1,16 @@
 # Fable architecture
 
-Updated: 20 October 2026. This document describes the implemented application, its invariants and the deployment boundaries. Read `GEMINI_HANDOFF.md` for the remaining release work and detailed feature implementation plans. `AGENTS.md` contains the engineering rules and the user's no-CI/no-test-files preference.
+Updated: 22 October 2026. This document describes the implemented application, its invariants and the deployment boundaries. Read `GEMINI_HANDOFF.md` for the remaining release work and detailed feature implementation plans. `AGENTS.md` contains the engineering rules and the user's no-CI/no-test-files preference.
 
 ## 1. Product and release boundary
+
+### Mobile presentation update — 22 October 2026
+
+The mobile interface now follows the repository's Apple design skill: system type, scrolling large titles, a floating tab dock, a unified blue/neutral conversation palette, focused task sheets and dark calling surfaces. Shared `SheetHeader`, `TaskModal`, `EmptyState` and `MaterialSurface` components keep presentation separate from the existing endpoint adapters and conversation state. Internal `Brutal*` component names remain for compatibility; they now render the native design system. The tablet list is 344 points wide.
+
+The only added runtime dependency is SDK-compatible `expo-blur ~57.0.3`; existing native clients require a rebuild. Material chrome is iOS-only, with solid Android and accessibility fallbacks. `InterfacePreferencesProvider` subscribes to native transparency and contrast preferences. The navigation drawer retains one Reanimated position and can be interrupted while closing. The attachment composer now exposes Camera, Photos and Files through a plus menu and serializes picker interactions.
+
+No API, identity, authorization, persistence, schema or web source changed for this UI request. Real records, pagination, confirmed mutations, failures and drafts retain their existing paths. See the latest entries in `DESIGN.md`, `FEATURE_PARITY.md` and `PRODUCTION_AUDIT.md` for current scope, evidence and native acceptance still required.
 
 Fable is a workspace collaboration application with public/private text rooms, searchable message history, reactions, pins, profiles and workspace administration. The web and Expo clients share Firebase identity in production, an optional local development identity, and a PostgreSQL-backed API. The latest visual direction follows an Apple Messages-inspired two-column messenger: one chat list, a wide conversation, neutral light/dark surfaces and blue outgoing bubbles. Instrument Serif remains on wordmarks; signed-in conversation text, controls and metadata use system fonts. The web app fills the browser edge to edge with compact spacing, a single-pane phone layout and keyboard-aware viewport sizing. UI language uses chats, people and groups; existing workspace/channel API identifiers and authorization remain unchanged. See `DESIGN.md` for layout, tokens and interaction rules.
 

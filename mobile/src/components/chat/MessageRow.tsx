@@ -56,6 +56,8 @@ export const MessageRow = memo(function MessageRow({
     ? ""
     : timestampFormatter.format(date);
   const canAct = !item.deletedAt;
+  const foreground = { color: isSelf ? colors.onSent : colors.chatInk };
+  const secondary = { color: isSelf ? colors.onSentMuted : colors.chatMuted };
   return (
     <View style={styles.wrapper}>
       {dayLabel ? (
@@ -82,22 +84,25 @@ export const MessageRow = memo(function MessageRow({
             if (event.nativeEvent.actionName === "reply") onReply(item);
             else onOpenActions(item.id);
           }}
-          style={[
+          style={({ pressed }) => [
             styles.bubble,
             isSelf && styles.selfBubble,
             highlighted && styles.highlighted,
+            pressed && styles.pressedBubble,
           ]}
         >
           {showSender && !isSelf ? (
             <Text style={styles.senderName}>{sender.name}</Text>
           ) : null}
           {highlighted ? (
-            <Text style={styles.caption}>Search result</Text>
+            <Text style={[styles.caption, secondary]}>Search result</Text>
           ) : null}
           {item.replyToId ? (
-            <View style={styles.quote}>
-              <Text style={styles.quoteLabel}>Reply</Text>
-              <Text numberOfLines={2} style={styles.caption}>
+            <View style={[styles.quote, isSelf && styles.selfQuote]}>
+              <Text style={[styles.quoteLabel, isSelf && foreground]}>
+                Reply
+              </Text>
+              <Text numberOfLines={2} style={[styles.caption, secondary]}>
                 {replyPreview}
               </Text>
             </View>
@@ -107,6 +112,8 @@ export const MessageRow = memo(function MessageRow({
               selectable={!item.deletedAt}
               style={[
                 styles.messageText,
+                foreground,
+                Boolean(item.deletedAt) && styles.deletedText,
                 /^\p{Extended_Pictographic}[\p{Extended_Pictographic}\p{Emoji_Component}\s]*$/u.test(
                   item.content,
                 ) && { fontSize: 32, lineHeight: 42 },
@@ -116,9 +123,11 @@ export const MessageRow = memo(function MessageRow({
             </Text>
           ) : null}
           {!item.deletedAt && item.codeSnippet ? (
-            <View style={styles.code}>
-              <Text style={styles.caption}>{item.codeSnippet.language}</Text>
-              <Text selectable style={styles.codeText}>
+            <View style={[styles.code, isSelf && styles.selfCode]}>
+              <Text style={[styles.caption, secondary]}>
+                {item.codeSnippet.language}
+              </Text>
+              <Text selectable style={[styles.codeText, foreground]}>
                 {item.codeSnippet.code}
               </Text>
             </View>
@@ -152,21 +161,21 @@ export const MessageRow = memo(function MessageRow({
           ) : null}
           <View style={styles.metadata}>
             {item.isPinned ? (
-              <AppIcon name="pin" size={12} color={colors.chatMuted} />
+              <AppIcon name="pin" size={12} color={secondary.color} />
             ) : null}
             {item.editedAt && !item.deletedAt ? (
-              <Text style={styles.caption}>edited</Text>
+              <Text style={[styles.caption, secondary]}>edited</Text>
             ) : null}
             {receipt?.startsWith("Read by") ? (
-              <Text style={styles.caption}>{receipt}</Text>
+              <Text style={[styles.caption, secondary]}>{receipt}</Text>
             ) : null}
-            <Text style={styles.timestamp}>{timestamp}</Text>
+            <Text style={[styles.timestamp, secondary]}>{timestamp}</Text>
             {isSelf && !item.deletedAt ? (
               <View accessible accessibilityLabel={receipt || "Sent"}>
                 <AppIcon
                   name={receipt === "Read" ? "read" : "sent"}
                   size={16}
-                  color={receipt === "Read" ? "#53BDEB" : colors.chatMuted}
+                  color={colors.onSentMuted}
                 />
               </View>
             ) : null}
@@ -181,13 +190,14 @@ const createStyles = (colors: BrutalPalette) =>
     wrapper: { width: "100%" },
     dayRow: { alignItems: "center", paddingVertical: 12 },
     day: {
-      backgroundColor: colors.chatHeader,
+      backgroundColor: "transparent",
       paddingVertical: 6,
       paddingHorizontal: 12,
-      borderRadius: 7,
+      borderRadius: 12,
       color: colors.chatMuted,
       fontFamily: Fonts.medium,
-      fontSize: 11,
+      fontSize: 12,
+      fontWeight: "600",
       overflow: "hidden",
     },
     messageItem: {
@@ -201,20 +211,20 @@ const createStyles = (colors: BrutalPalette) =>
       maxWidth: "85%",
       flexShrink: 1,
       backgroundColor: colors.chatReceived,
-      borderRadius: 9,
-      borderTopLeftRadius: 1,
-      paddingHorizontal: 10,
-      paddingTop: 7,
-      paddingBottom: 4,
-      gap: 3,
-      boxShadow: "0 1px 1px #0000000D",
+      borderRadius: 22,
+      borderBottomLeftRadius: 7,
+      paddingHorizontal: 14,
+      paddingTop: 10,
+      paddingBottom: 7,
+      gap: 4,
     },
     selfBubble: {
       backgroundColor: colors.chatOutgoing,
-      borderTopLeftRadius: 9,
-      borderTopRightRadius: 1,
+      borderBottomLeftRadius: 22,
+      borderBottomRightRadius: 7,
     },
-    highlighted: { borderWidth: 1, borderColor: colors.chatAccent },
+    pressedBubble: { opacity: 0.82 },
+    highlighted: { borderWidth: 2, borderColor: colors.chatAccent },
     senderName: {
       color: colors.chatAccent,
       fontFamily: Fonts.medium,
@@ -224,13 +234,13 @@ const createStyles = (colors: BrutalPalette) =>
     },
     messageText: {
       fontFamily: Fonts.sans,
-      fontSize: 16,
-      lineHeight: 22,
+      fontSize: 17,
+      lineHeight: 24,
       color: colors.chatInk,
     },
     caption: {
       fontFamily: Fonts.sans,
-      fontSize: 10,
+      fontSize: 11,
       color: colors.chatMuted,
       lineHeight: 15,
     },
@@ -244,7 +254,7 @@ const createStyles = (colors: BrutalPalette) =>
     },
     timestamp: {
       fontFamily: Fonts.sans,
-      fontSize: 10,
+      fontSize: 11,
       color: colors.chatMuted,
     },
     quote: {
@@ -253,9 +263,15 @@ const createStyles = (colors: BrutalPalette) =>
       backgroundColor: "#00000008",
       paddingHorizontal: 9,
       paddingVertical: 7,
-      borderRadius: 5,
+      borderRadius: 10,
       marginBottom: 4,
     },
+    selfQuote: {
+      borderLeftColor: colors.onSentMuted,
+      backgroundColor: colors.sentInset,
+    },
+    selfCode: { backgroundColor: colors.sentInset },
+    deletedText: { fontStyle: "italic" },
     quoteLabel: {
       color: colors.chatAccent,
       fontFamily: Fonts.medium,
@@ -275,6 +291,10 @@ const createStyles = (colors: BrutalPalette) =>
       paddingTop: 3,
     },
     reaction: {
+      minWidth: 44,
+      minHeight: 44,
+      alignItems: "center",
+      justifyContent: "center",
       paddingVertical: 4,
       paddingHorizontal: 7,
       borderWidth: 1,

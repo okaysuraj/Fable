@@ -228,8 +228,8 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
   },
   body: { flex: 1, minWidth: 0 },
-  name: { fontFamily: Fonts.medium, fontSize: 17 },
-  detail: { fontFamily: Fonts.sans, fontSize: 12, marginTop: 5 },
+  name: { fontFamily: Fonts.medium, fontWeight: "600", fontSize: 17 },
+  detail: { fontFamily: Fonts.sans, fontSize: 13, marginTop: 5 },
   empty: { alignItems: "center", paddingTop: 48, paddingBottom: 24, gap: 15 },
   copy: {
     fontFamily: Fonts.sans,

@@ -8,8 +8,11 @@ import {
   Text,
   View,
 } from "react-native";
-import { SafeAreaView } from "react-native-safe-area-context";
-import { Fonts } from "@/constants/theme";
+import {
+  SafeAreaView,
+  useSafeAreaInsets,
+} from "react-native-safe-area-context";
+import { Fonts, Typography } from "@/constants/theme";
 import {
   useBrutalStyles,
   useBrutalTheme,
@@ -25,6 +28,7 @@ import { NavigationMenuButton } from "./NavigationDrawer";
 import { AppIcon } from "./ui/AppIcon";
 import { MotionPressable as Pressable } from "./ui/MotionPressable";
 import { UserAvatar } from "./ui/UserAvatar";
+import { EmptyState } from "./ui/EmptyState";
 import { subscribeRealtime } from "@/services/realtime";
 
 interface Props {
@@ -54,8 +58,10 @@ export function SidebarDrawer({
 }: Props) {
   const styles = useBrutalStyles(createStyles);
   const colors = useBrutalTheme();
+  const insets = useSafeAreaInsets();
   const [pendingPerson, setPendingPerson] = useState("");
   const [personError, setPersonError] = useState("");
+  const [scrolled, setScrolled] = useState(false);
   const inFlight = useRef(false);
   const alive = useRef(true);
   useEffect(() => {
@@ -129,7 +135,7 @@ export function SidebarDrawer({
         const isSelf = item.person.id === currentUserId;
         const content = (
           <>
-            <UserAvatar user={item.person} size={46} />
+            <UserAvatar user={item.person} size={52} />
             <View style={styles.rowBody}>
               <Text style={styles.name} numberOfLines={1}>
                 {item.person.name}
@@ -174,24 +180,44 @@ export function SidebarDrawer({
           accessibilityRole="button"
           accessibilityState={{ selected }}
           accessibilityLabel={`${chat.name}${chat.isPrivate ? ", private chat" : ""}${chat.unreadCount ? `, ${chat.unreadCount} unread` : ""}`}
-          style={[styles.row, selected && styles.selectedRow]}
+          style={({ pressed }) => [
+            styles.row,
+            selected && styles.selectedRow,
+            pressed && styles.pressedRow,
+          ]}
+          feedbackScale={0.99}
           onPress={() => {
             onSelectChannel(chat.id, chat.workspaceId);
           }}
         >
           {chat.peer ? (
-            <UserAvatar user={chat.peer} size={46} />
+            <UserAvatar user={chat.peer} size={52} />
           ) : (
             <MonogramAvatar
               monogram={chat.name.slice(0, 2).toUpperCase()}
-              size={46}
-              backgroundColor="#DCE5EF"
+              size={52}
+              backgroundColor={colors.selection}
             />
           )}
           <View style={styles.rowBody}>
-            <Text style={styles.name} numberOfLines={1}>
-              {chat.name}
-            </Text>
+            <View style={styles.nameLine}>
+              <Text
+                style={[
+                  styles.name,
+                  styles.chatName,
+                  Boolean(chat.unreadCount) && styles.unreadName,
+                ]}
+                numberOfLines={1}
+              >
+                {chat.name}
+              </Text>
+              {chat.lastMessage?.timestamp &&
+              !Number.isNaN(Date.parse(chat.lastMessage.timestamp)) ? (
+                <Text style={styles.time}>
+                  {formatChatTime(chat.lastMessage.timestamp)}
+                </Text>
+              ) : null}
+            </View>
             <Text style={styles.preview} numberOfLines={2}>
               {chat.lastMessage?.text ||
                 chat.topic ||
@@ -212,15 +238,15 @@ export function SidebarDrawer({
       onSelectChannel,
       openPerson,
       pendingPerson,
-      colors.inkFaint,
+      colors,
       styles,
     ],
   );
   return (
     <SafeAreaView style={styles.container} edges={["left", "right"]}>
-      <View style={styles.header}>
-        <Text accessibilityRole="header" style={styles.heading}>
-          {showPeople ? "People" : "Chats"}
+      <View style={[styles.header, scrolled && styles.scrolledHeader]}>
+        <Text style={[styles.toolbarTitle, scrolled && styles.compactTitle]}>
+          {scrolled ? (showPeople ? "People" : "Chats") : "Fable"}
         </Text>
         {!showPeople && (
           <Pressable
@@ -234,23 +260,24 @@ export function SidebarDrawer({
             {cameraBusy ? (
               <ActivityIndicator color={colors.primary} />
             ) : (
-              <AppIcon name="camera" size={26} />
+              <AppIcon name="camera" size={23} />
             )}
           </Pressable>
         )}
+        {!showPeople && (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="New chat"
+            accessibilityHint="Choose a contact to start a conversation"
+            disabled={!canCreateChat}
+            accessibilityState={{ disabled: !canCreateChat }}
+            onPress={onCreateChat}
+            style={[styles.compose, !canCreateChat && styles.disabled]}
+          >
+            <AppIcon name="compose" size={24} />
+          </Pressable>
+        )}
         <NavigationMenuButton onPress={onOpenNavigation} />
-      </View>
-      <View style={styles.search}>
-        <SearchField
-          accessibilityLabel={showPeople ? "Search people" : "Search chats"}
-          placeholder={showPeople ? "Search people" : "Search chats"}
-          value={directory.query}
-          onChangeText={directory.search}
-          autoCapitalize="none"
-          autoCorrect={false}
-          maxLength={120}
-          style={styles.searchInput}
-        />
       </View>
       {showPeople && personError ? (
         <Text accessibilityRole="alert" style={styles.personError}>
@@ -266,148 +293,169 @@ export function SidebarDrawer({
           maxToRenderPerBatch={10}
           windowSize={5}
           keyboardShouldPersistTaps="handled"
-          contentContainerStyle={[styles.list, !showPeople && styles.chatList]}
+          keyboardDismissMode="on-drag"
+          onScroll={(event) => {
+            const next = event.nativeEvent.contentOffset.y > 60;
+            if (next !== scrolled) setScrolled(next);
+          }}
+          scrollEventThrottle={32}
+          contentContainerStyle={[
+            styles.list,
+            { paddingBottom: 110 + insets.bottom },
+          ]}
+          scrollIndicatorInsets={{ bottom: 100 + insets.bottom }}
           ListHeaderComponent={
-            <DirectoryControls
-              label={showPeople ? "Search people" : "Search chats"}
-              query={directory.query}
-              onSearch={directory.search}
-              total={directory.page?.total}
-              loading={directory.loading}
-              error={directory.error}
-              onRetry={directory.reload}
-              canPrevious={directory.canPrevious}
-              hasMore={Boolean(directory.page?.hasMore)}
-              onPrevious={directory.previous}
-              onNext={directory.next}
-              onFirst={directory.first}
-              isFirst={directory.isFirst}
-              showSearch={false}
-            />
+            <>
+              <View style={styles.largeTitle}>
+                <Text accessibilityRole="header" style={styles.heading}>
+                  {showPeople ? "People" : "Chats"}
+                </Text>
+                <Text style={styles.subtitle}>
+                  {showPeople
+                    ? "A conversation is just a hello away."
+                    : "A little closer to your people."}
+                </Text>
+              </View>
+              <View style={styles.search}>
+                <SearchField
+                  accessibilityLabel={
+                    showPeople ? "Search people" : "Search chats"
+                  }
+                  placeholder={showPeople ? "Search people" : "Search chats"}
+                  value={directory.query}
+                  onChangeText={directory.search}
+                  maxLength={120}
+                  style={styles.searchInput}
+                />
+              </View>
+              <DirectoryControls
+                label={showPeople ? "Search people" : "Search chats"}
+                query={directory.query}
+                onSearch={directory.search}
+                total={directory.page?.total}
+                loading={directory.loading}
+                error={directory.error}
+                onRetry={directory.reload}
+                canPrevious={directory.canPrevious}
+                hasMore={Boolean(directory.page?.hasMore)}
+                onPrevious={directory.previous}
+                onNext={directory.next}
+                onFirst={directory.first}
+                isFirst={directory.isFirst}
+                showSearch={false}
+              />
+            </>
           }
           ListEmptyComponent={
             !directory.loading && !directory.error ? (
-              <Text style={styles.empty}>
-                {showPeople
-                  ? "No people match your search."
-                  : "No chats yet. Tap New chat below to start a conversation."}
-              </Text>
+              <EmptyState
+                icon={showPeople ? "people" : "chats"}
+                title={
+                  directory.query
+                    ? "No matches"
+                    : showPeople
+                      ? "Your people, here"
+                      : "Say your first hello"
+                }
+                description={
+                  directory.query
+                    ? "Try a different name or search term."
+                    : showPeople
+                      ? "People in your group will appear here. Open the menu to manage your group."
+                      : "Tap the compose button above to start a conversation."
+                }
+              />
             ) : null
           }
         />
-        {!showPeople && (
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel="New chat"
-            accessibilityHint="Choose a contact to start a conversation"
-            accessibilityState={{ disabled: !canCreateChat }}
-            disabled={!canCreateChat}
-            onPress={onCreateChat}
-            feedbackScale={0.96}
-            style={[
-              styles.newChatButton,
-              !canCreateChat && styles.newChatButtonDisabled,
-            ]}
-          >
-            <AppIcon name="compose" size={24} color={colors.onPrimary} />
-            <Text style={styles.newChatButtonLabel}>New chat</Text>
-          </Pressable>
-        )}
       </View>
     </SafeAreaView>
   );
 }
 const createStyles = (colors: BrutalPalette) =>
   StyleSheet.create({
-    container: { flex: 1, backgroundColor: colors.bgSidebar },
+    container: { flex: 1, backgroundColor: colors.bgPaper },
     header: {
       flexDirection: "row",
       alignItems: "center",
-      paddingTop: 16,
-      paddingBottom: 12,
-      paddingLeft: 22,
-      paddingRight: 12,
+      paddingVertical: 4,
+      paddingLeft: 24,
+      paddingRight: 14,
+      gap: 4,
+      minHeight: 56,
     },
-    heading: {
+    scrolledHeader: { backgroundColor: colors.chrome },
+    toolbarTitle: {
       flex: 1,
-      fontFamily: Fonts.sans,
-      fontSize: 29,
-      fontWeight: "400",
-      letterSpacing: -0.8,
+      fontFamily: Fonts.editorial,
+      fontSize: 27,
+      lineHeight: 34,
+      letterSpacing: -0.6,
+      color: colors.ink,
+    },
+    compactTitle: { ...Typography.headline },
+    largeTitle: { paddingHorizontal: 12, paddingTop: 10, paddingBottom: 20 },
+    subtitle: { ...Typography.footnote, color: colors.inkMuted, marginTop: 4 },
+    heading: {
+      ...Typography.largeTitle,
       color: colors.ink,
     },
     iconButton: {
-      minWidth: 48,
+      minWidth: 44,
       minHeight: 48,
       alignItems: "center",
       justifyContent: "center",
     },
-    search: { paddingHorizontal: 18, paddingBottom: 4 },
-    searchInput: {
-      backgroundColor: colors.bgCardAlt,
-      borderColor: colors.border,
-      borderRadius: 11,
-      minHeight: 44,
-    },
-    list: { paddingHorizontal: 10, paddingBottom: 16, flexGrow: 1 },
-    directory: { flex: 1 },
-    chatList: { paddingBottom: 96 },
-    newChatButton: {
-      position: "absolute",
-      right: 20,
-      bottom: 20,
-      zIndex: 1,
-      minHeight: 56,
-      paddingHorizontal: 18,
-      paddingVertical: 14,
-      flexDirection: "row",
+    compose: {
+      width: 44,
+      height: 44,
+      borderRadius: 22,
+      backgroundColor: colors.selection,
       alignItems: "center",
       justifyContent: "center",
-      gap: 10,
-      borderRadius: 20,
-      backgroundColor: colors.primary,
-      shadowColor: "#000000",
-      shadowOffset: { width: 0, height: 4 },
-      shadowOpacity: 0.18,
-      shadowRadius: 10,
-      elevation: 5,
     },
-    newChatButtonDisabled: { opacity: 0.4 },
-    newChatButtonLabel: {
-      fontFamily: Fonts.medium,
-      fontSize: 16,
-      lineHeight: 22,
-      color: colors.onPrimary,
+    disabled: { opacity: 0.4 },
+    search: { paddingHorizontal: 8, paddingBottom: 6 },
+    searchInput: {
+      backgroundColor: colors.bgCardAlt,
+      borderColor: "transparent",
+      borderRadius: 12,
+      minHeight: 44,
     },
+    list: { paddingHorizontal: 12, paddingBottom: 24, flexGrow: 1 },
+    directory: { flex: 1 },
     row: {
       flexDirection: "row",
       alignItems: "center",
-      padding: 12,
-      gap: 12,
-      minHeight: 78,
-      borderRadius: 11,
-      marginBottom: 2,
+      paddingHorizontal: 12,
+      paddingVertical: 15,
+      gap: 14,
+      minHeight: 88,
+      borderRadius: 16,
     },
     selectedRow: { backgroundColor: colors.selection },
-    rowBody: { flex: 1 },
+    pressedRow: { backgroundColor: colors.bgCardAlt },
+    rowBody: { flex: 1, minWidth: 0 },
+    nameLine: { flexDirection: "row", gap: 8, alignItems: "baseline" },
+    chatName: { flex: 1 },
+    unreadName: { fontWeight: "700" },
+    time: { ...Typography.footnote, fontSize: 12, color: colors.inkMuted },
     name: {
       color: colors.ink,
-      fontFamily: Fonts.sans,
-      fontSize: 18,
-      lineHeight: 22,
+      ...Typography.headline,
     },
     preview: {
       marginTop: 4,
       color: colors.inkMuted,
       fontFamily: Fonts.sans,
-      fontSize: 13,
-      lineHeight: 19,
+      fontSize: 15,
+      lineHeight: 21,
     },
     badge: {
-      minWidth: 20,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
-      borderRadius: 12,
+      minWidth: 22,
+      paddingHorizontal: 7,
+      paddingVertical: 3,
+      borderRadius: 11,
       backgroundColor: colors.bubbleSent,
     },
     badgeText: { fontSize: 11, color: "#FFFFFF", fontFamily: Fonts.medium },
@@ -418,11 +466,19 @@ const createStyles = (colors: BrutalPalette) =>
       fontFamily: Fonts.sans,
       fontSize: 14,
     },
-    empty: {
-      padding: 24,
-      color: colors.inkMuted,
-      fontFamily: Fonts.sans,
-      fontSize: 14,
-      lineHeight: 22,
-    },
   });
+
+const chatTime = new Intl.DateTimeFormat(undefined, {
+  hour: "numeric",
+  minute: "2-digit",
+});
+const chatDate = new Intl.DateTimeFormat(undefined, {
+  month: "short",
+  day: "numeric",
+});
+function formatChatTime(timestamp: string) {
+  const date = new Date(timestamp);
+  return date.toDateString() === new Date().toDateString()
+    ? chatTime.format(date)
+    : chatDate.format(date);
+}

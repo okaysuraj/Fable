@@ -26,7 +26,7 @@ export const MonogramAvatar: React.FC<MonogramAvatarProps> = ({
 }) => {
   const BrutalColors = useBrutalTheme();
   const styles = useBrutalStyles(createStyles);
-  const resolvedBackgroundColor = backgroundColor ?? "#E3EDFC";
+  const resolvedBackgroundColor = backgroundColor ?? BrutalColors.selection;
   const hex = resolvedBackgroundColor.replace("#", "");
   const luminance = /^[\da-f]{6}$/i.test(hex)
     ? [0, 2, 4]
@@ -70,6 +70,7 @@ export const MonogramAvatar: React.FC<MonogramAvatarProps> = ({
         ]}
       >
         <Text
+          maxFontSizeMultiplier={1.4}
           style={[
             styles.monogram,
             {
@@ -110,7 +111,7 @@ const createStyles = (BrutalColors: BrutalPalette) =>
     },
     monogram: {
       fontFamily: Fonts.semibold,
-      fontWeight: "400",
+      fontWeight: "600",
       letterSpacing: 0.1,
     },
     statusBadge: {

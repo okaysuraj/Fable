@@ -63,7 +63,7 @@ function VideoPlayback({ uri }: { uri: string }) {
     <VideoView
       player={player}
       nativeControls
-      style={{ width: 230, height: 240, borderRadius: 14 }}
+      style={{ width: 230, maxWidth: "100%", height: 240, borderRadius: 14 }}
     />
   );
 }
@@ -100,7 +100,7 @@ function AudioPlayback({ uri }: { uri: string }) {
         }}
       >
         <AppIcon name={status.playing ? "pause" : "play"} size={24} />
-        <Text style={{ color: colors.primary }}>
+        <Text style={{ color: colors.primary, flexShrink: 1 }}>
           {status.playing ? "Pause" : "Play"} · {Math.floor(status.currentTime)}{" "}
           / {Math.floor(status.duration)}s
         </Text>
@@ -245,7 +245,12 @@ function MediaContent({ asset }: { asset: MediaAsset }) {
             source={{ uri }}
             accessibilityLabel={asset.name}
             resizeMode="contain"
-            style={{ width: 230, height: 220, borderRadius: 14 }}
+            style={{
+              width: 230,
+              maxWidth: "100%",
+              height: 220,
+              borderRadius: 14,
+            }}
           />
         ) : asset.mimeType.startsWith("audio/") ||
           asset.name.startsWith("Voice message") ? (
