@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   Image,
   KeyboardAvoidingView,
@@ -38,7 +38,7 @@ export function ContactPickerModal({
   const [busy, setBusy] = useState(false);
   const [recipientLocked, setRecipientLocked] = useState(false);
   const [error, setError] = useState("");
-  const search = useRef<TextInput>(null);
+  const search = useRef<ComponentRef<typeof TextInput>>(null);
   const inFlight = useRef(false);
   const pending = useRef<{
     personId: string;

@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import type { AuthRequest } from "../lib/auth.js";
 import { prisma } from "../lib/prisma.js";
-import { asyncRoute, parse, HttpError } from "../lib/http.js";
+import { asyncRoute, param, parse, HttpError } from "../lib/http.js";
 import { accessibleChannel, lockChannel } from "../lib/access.js";
 import { firebaseProjectConfigured } from "../lib/firebase.js";
 
@@ -84,7 +84,7 @@ devicesRouter.put(
 devicesRouter.delete(
   "/:id",
   asyncRoute(async (req: AuthRequest, res) => {
-    const id = parse(z.uuid(), req.params.id);
+    const id = parse(z.uuid(), param(req, "id"));
     await prisma.deviceInstallation.deleteMany({
       where: { id, userId: req.auth!.userId },
     });
@@ -94,12 +94,13 @@ devicesRouter.delete(
 devicesRouter.get(
   "/conversation/:channelId",
   asyncRoute(async (req: AuthRequest, res) => {
-    await accessibleChannel(req, req.params.channelId);
+    const channelId = param(req, "channelId");
+    await accessibleChannel(req, channelId);
     const preference = await prisma.conversationNotification.findUnique({
       where: {
         userId_channelId: {
           userId: req.auth!.userId,
-          channelId: req.params.channelId,
+          channelId,
         },
       },
     });
@@ -109,11 +110,12 @@ devicesRouter.get(
 devicesRouter.put(
   "/conversation/:channelId",
   asyncRoute(async (req: AuthRequest, res) => {
+    const channelId = param(req, "channelId");
     const data = parse(z.object({ muted: z.boolean() }).strict(), req.body);
     await prisma.$transaction(async (tx) => {
-      await lockChannel(tx, req.params.channelId);
-      await accessibleChannel(req, req.params.channelId, tx);
-      const key = { userId: req.auth!.userId, channelId: req.params.channelId };
+      await lockChannel(tx, channelId);
+      await accessibleChannel(req, channelId, tx);
+      const key = { userId: req.auth!.userId, channelId };
       await tx.conversationNotification.upsert({
         where: { userId_channelId: key },
         create: { ...key, ...data },

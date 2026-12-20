@@ -26,7 +26,7 @@ try {
     );
     if (!exists.rows[0].present)
       throw new Error(
-        "Application tables are missing. Import the local database or run npm run prisma:deploy first.",
+        "Application tables are missing. Run npm run prisma:deploy first.",
       );
   }
   const expected = (

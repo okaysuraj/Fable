@@ -333,8 +333,6 @@ async function server(env) {
     TRUST_PROXY_HOPS: "1",
     DIRECT_DATABASE_URL: db.eventUrl,
     DATABASE_RUNTIME_ROLE: "",
-    LOCAL_DATABASE_URL: "",
-    LOCAL_DATABASE_CONTAINER: "",
     GOOGLE_APPLICATION_CREDENTIALS: "/etc/fable/firebase-admin.json",
     FIREBASE_CLIENT_EMAIL: "",
     FIREBASE_PRIVATE_KEY: "",

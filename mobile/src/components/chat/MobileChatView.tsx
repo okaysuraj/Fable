@@ -134,10 +134,13 @@ export const MobileChatView: React.FC<MobileChatViewProps> = ({
       if (channel.isDirect || !channel.isPrivate) return;
       const capability = await groupCalls.config();
       if (!alive) return;
-      setGroupCallingEnabled(capability.data.enabled);
-      if (capability.data.enabled) {
+      const canCall = capability.data.available ?? capability.data.enabled;
+      setGroupCallingEnabled(canCall);
+      if (canCall) {
         const active = await groupCalls.active(channel.id);
         if (alive) setGroupCall({ channelId: channel.id, call: active });
+      } else {
+        setGroupCall({ channelId: channel.id, call: null });
       }
     };
     void load().catch(() => {

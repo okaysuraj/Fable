@@ -17,8 +17,10 @@ export interface NotificationDestination {
 let pendingTap: NotificationDestination | null = null;
 let foregroundChannel: string | null = null;
 let installation: Promise<string> | undefined;
+const NOTIFICATION_REFRESH_INTERVAL_MS = 5 * 60 * 1000;
 let notificationGeneration = 0;
 let sessionActive = false;
+let lastRegisteredAt = 0;
 let deviceWork: Promise<void> = Promise.resolve();
 function serializeDevice(operation: () => Promise<void>) {
   const next = deviceWork.catch(() => {}).then(operation);
@@ -115,6 +117,7 @@ export async function enableNotifications() {
     if (!sessionActive || generation !== notificationGeneration) return;
     await voip?.setEnabled(true);
     await writeToken(String(token.data), generation);
+    lastRegisteredAt = Date.now();
   });
 }
 function registerToken(token: string) {
@@ -142,6 +145,7 @@ async function writeToken(token: string, generation: number) {
 export async function unregisterNotifications() {
   notificationGeneration += 1;
   sessionActive = false;
+  lastRegisteredAt = 0;
   pendingTap = null;
   foregroundChannel = null;
   const runtime = getNotificationRuntime();
@@ -216,11 +220,18 @@ export function startNotifications(onError: (message: string) => void) {
           onError("Call alerts couldn't update. Open Settings to retry.");
       });
   });
-  const refresh = async () => {
+  const refresh = async (force = false) => {
+    if (
+      !force &&
+      lastRegisteredAt > 0 &&
+      Date.now() - lastRegisteredAt < NOTIFICATION_REFRESH_INTERVAL_MS
+    )
+      return;
     try {
       const permissions = await Notifications.getPermissionsAsync();
       if (permissions.granted && alive) await enableNotifications();
       else if (alive) {
+        lastRegisteredAt = 0;
         const id = await SecureStore.getItemAsync(INSTALLATION_KEY);
         if (id) await request<void>(`/devices/${id}`, { method: "DELETE" });
       }
@@ -244,9 +255,9 @@ export function startNotifications(onError: (message: string) => void) {
           "The saved notification couldn't be opened. Open the chat from your list.",
         );
     });
-  void refresh();
+  void refresh(true);
   const state = AppState.addEventListener("change", (value) => {
-    if (value === "active") void refresh();
+    if (value === "active") void refresh(false);
   });
   return () => {
     notificationGeneration += 1;

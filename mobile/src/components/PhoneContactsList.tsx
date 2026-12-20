@@ -164,7 +164,7 @@ export function PhoneContactsList({
                 : ""}
             </Text>
           </View>
-        ) : null
+        ) : undefined
       }
       ListFooterComponent={
         <View style={styles.footer}>

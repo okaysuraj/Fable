@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { AuthRequest } from "../lib/auth.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import { formatUser, publicUserSelect } from "../lib/access.js";
 import { directoryPage, directoryQuery } from "../lib/directory.js";
 import { sendProfilePhoto } from "../lib/profilePhoto.js";
@@ -13,7 +13,7 @@ export const teamRouter = Router();
 teamRouter.get(
   "/profiles/:id/photo",
   asyncRoute(async (req: AuthRequest, res) => {
-    await sendProfilePhoto(req.params.id, res, {
+    await sendProfilePhoto(param(req, "id"), res, {
       memberships: {
         some: {
           workspaceId: req.auth!.workspaceId,

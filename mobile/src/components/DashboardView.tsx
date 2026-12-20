@@ -443,7 +443,6 @@ const DashboardContent: React.FC<
                   ? "dark-content"
                   : "light-content"
               }
-              backgroundColor={BrutalColors.bgPaper}
             />
             {notice ? (
               <View style={styles.notice}>

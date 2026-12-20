@@ -3,7 +3,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { AuthRequest } from "../lib/auth.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import {
   accessibleChannel,
   canManageChannel,
@@ -47,7 +47,7 @@ channelMembersRouter.get(
     const { limit, after, q } = parse(directoryQuery, req.query);
     const result = await prisma.$transaction(
       async (tx) => {
-        const channel = await accessibleChannel(req, req.params.id, tx);
+        const channel = await accessibleChannel(req, param(req, "id"), tx);
         req.auth!.workspaceRole = (
           await workspaceActor(tx, req, channel.workspaceId)
         ).role;
@@ -198,7 +198,7 @@ channelMembersRouter.get(
     const { limit, after, q } = parse(directoryQuery, req.query);
     const result = await prisma.$transaction(
       async (tx) => {
-        const channel = await accessibleChannel(req, req.params.id, tx);
+        const channel = await accessibleChannel(req, param(req, "id"), tx);
         req.auth!.workspaceRole = (
           await workspaceActor(tx, req, channel.workspaceId)
         ).role;
@@ -274,10 +274,11 @@ channelMembersRouter.post(
       z.object({ userId: z.string().min(1).max(128) }).strict(),
       req.body,
     );
+    const id = param(req, "id");
     const result = await prisma.$transaction(async (tx) => {
-      await lockChannel(tx, req.params.id);
+      await lockChannel(tx, id);
       const channel = await tx.channel.findFirst({
-        where: { id: req.params.id, ...channelScope(req) },
+        where: { id, ...channelScope(req) },
       });
       if (!channel) throw new HttpError(404, "Channel not found");
       if (channel.directKey)
@@ -343,10 +344,12 @@ channelMembersRouter.post(
 channelMembersRouter.delete(
   "/:id/members/:userId",
   asyncRoute(async (req: AuthRequest, res) => {
+    const id = param(req, "id");
+    const userId = param(req, "userId");
     await prisma.$transaction(async (tx) => {
-      await lockChannel(tx, req.params.id);
+      await lockChannel(tx, id);
       const channel = await tx.channel.findFirst({
-        where: { id: req.params.id, ...channelScope(req) },
+        where: { id, ...channelScope(req) },
       });
       if (!channel) throw new HttpError(404, "Channel not found");
       if (channel.directKey)
@@ -367,15 +370,15 @@ channelMembersRouter.delete(
       const manager =
         ["owner", "admin"].includes(actor.role) ||
         channel.createdById === req.auth!.userId;
-      if (!manager && req.params.userId !== req.auth!.userId)
+      if (!manager && userId !== req.auth!.userId)
         throw new HttpError(403, "Channel management permission required");
-      if (req.params.userId === channel.createdById)
+      if (userId === channel.createdById)
         throw new HttpError(
           409,
           "The channel creator cannot leave or be removed before ownership is transferred",
         );
       const removed = await tx.channelMember.deleteMany({
-        where: { channelId: channel.id, userId: req.params.userId },
+        where: { channelId: channel.id, userId },
       });
       if (!removed.count) throw new HttpError(404, "Channel member not found");
       await tx.auditEvent.create({
@@ -383,7 +386,7 @@ channelMembersRouter.delete(
           workspaceId: channel.workspaceId,
           actorId: req.auth!.userId,
           action: manager ? "channel.member.remove" : "channel.member.leave",
-          targetId: req.params.userId,
+          targetId: userId,
           metadata: { channelId: channel.id },
         },
       });

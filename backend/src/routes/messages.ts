@@ -6,7 +6,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { AuthRequest } from "../lib/auth.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import {
   accessibleChannel,
   channelScope,
@@ -57,14 +57,15 @@ messagesRouter.get(
         .strict(),
       req.query,
     );
+    const channelId = param(req, "channelId");
     const result = await prisma.$transaction(
       async (tx) => {
-        await accessibleChannel(req, req.params.channelId, tx);
+        await accessibleChannel(req, channelId, tx);
         req.auth!.workspaceRole = (
           await workspaceActor(tx, req, req.auth!.workspaceId!)
         ).role;
         const checkpoint = await tx.messageChange.aggregate({
-          where: { channelId: req.params.channelId },
+          where: { channelId },
           _max: { sequence: true },
         });
         if (BigInt(after) > (checkpoint._max.sequence || 0n))
@@ -74,7 +75,7 @@ messagesRouter.get(
           );
         const rows = await tx.messageChange.findMany({
           where: {
-            channelId: req.params.channelId,
+            channelId,
             sequence: { gt: BigInt(after) },
           },
           orderBy: { sequence: "asc" },
@@ -85,13 +86,13 @@ messagesRouter.get(
         const ids = [...new Set(page.map((row) => row.messageId))];
         const messages = ids.length
           ? await tx.message.findMany({
-              where: { channelId: req.params.channelId, id: { in: ids } },
+              where: { channelId, id: { in: ids } },
               include: messageInclude,
             })
           : [];
         const byId = new Map(messages.map((message) => [message.id, message]));
         return {
-          channelId: req.params.channelId,
+          channelId,
           data: await formatMessages(
             ids.map((id) => byId.get(id)!),
             req,
@@ -109,7 +110,7 @@ messagesRouter.get(
 messagesRouter.get(
   "/:channelId",
   asyncRoute(async (req: AuthRequest, res) => {
-    res.json(await messagePage(req, req.params.channelId));
+    res.json(await messagePage(req, param(req, "channelId")));
   }),
 );
 messagesRouter.get(

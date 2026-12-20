@@ -4,7 +4,7 @@ import { createHash } from "node:crypto";
 import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import type { AuthRequest } from "../lib/auth.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import { lockWorkspace, publicUserSelect, formatUser } from "../lib/access.js";
 import { createAuthenticatedLimiter } from "../lib/rateLimits.js";
 import { channelSelect, formatChannels } from "./channels.js";
@@ -39,7 +39,7 @@ contactsRouter.get(
   "/profiles/:id/photo",
   asyncRoute(async (req: AuthRequest, res) => {
     await sendProfilePhoto(
-      req.params.id,
+      param(req, "id"),
       res,
       visibleProfile(req.auth!.userId),
     );

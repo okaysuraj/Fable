@@ -1,16 +1,39 @@
 /** One Prisma client owns each process pool; migrations are an explicit operator command. */
 import { Prisma, PrismaClient } from "@prisma/client";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { Pool } from "pg";
 import { config } from "./config.js";
-import { quoteIdentifier } from "../../config/database.mjs";
+import {
+  pgConnectionOptions,
+  quoteIdentifier,
+} from "../../config/database.mjs";
 
 declare global {
   // eslint-disable-next-line no-var
   var __prisma: PrismaClient | undefined;
 }
 
+const poolOptions = await pgConnectionOptions(
+  config.database.runtimeUrl,
+  "fable-api",
+);
+const poolLimit = Number(
+  new URL(config.database.runtimeUrl).searchParams.get("connection_limit") || 5,
+);
+const pool = new Pool({
+  ...poolOptions,
+  max: Number.isInteger(poolLimit) && poolLimit >= 1 ? poolLimit : 5,
+  idleTimeoutMillis: 30000,
+});
+const adapter = new PrismaPg(pool, {
+  schema: config.database.schema,
+  disposeExternalPool: true,
+});
+
 export const prisma =
   global.__prisma ||
   new PrismaClient({
+    adapter,
     // Prisma's automatic error logging can include invocation/query arguments.
     // The API boundary records only safe error metadata and a request ID.
     log: process.env.NODE_ENV === "development" ? ["warn"] : [],

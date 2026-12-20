@@ -112,7 +112,7 @@ export function MessageSearchModal({
                       ? ""
                       : "No matching messages."}
                 </Text>
-              ) : null
+              ) : undefined
             }
             renderItem={({ item }) => (
               <View style={styles.card}>

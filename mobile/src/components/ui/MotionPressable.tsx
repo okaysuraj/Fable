@@ -1,6 +1,6 @@
 /** A small compression confirms contact; release returns directly to the resting state. */
-import { useState, type Ref } from "react";
-import { Pressable, type PressableProps, type View } from "react-native";
+import { useState, type ComponentRef, type Ref } from "react";
+import { Pressable, type PressableProps } from "react-native";
 import Animated, {
   ReduceMotion,
   useAnimatedStyle,
@@ -20,9 +20,13 @@ export function MotionPressable({
   onHoverOut,
   feedbackScale = 0.97,
   ...props
-}: PressableProps & { ref?: Ref<View>; feedbackScale?: number }) {
+}: PressableProps & {
+  ref?: Ref<ComponentRef<typeof Pressable>>;
+  feedbackScale?: number;
+}) {
   const [pressed, setPressed] = useState(false);
   const [hovered, setHovered] = useState(false);
+  const dynamicStyle = typeof style === "function";
   const scale = useSharedValue(1);
   const motion = useAnimatedStyle(() => ({
     transform: [{ scale: scale.get() }],
@@ -31,20 +35,17 @@ export function MotionPressable({
     <AnimatedPressable
       {...props}
       ref={ref}
-      style={[
-        typeof style === "function" ? style({ pressed, hovered }) : style,
-        motion,
-      ]}
+      style={[dynamicStyle ? style({ pressed, hovered }) : style, motion]}
       onHoverIn={(event) => {
-        setHovered(true);
+        if (dynamicStyle) setHovered(true);
         onHoverIn?.(event);
       }}
       onHoverOut={(event) => {
-        setHovered(false);
+        if (dynamicStyle) setHovered(false);
         onHoverOut?.(event);
       }}
       onPressIn={(event) => {
-        setPressed(true);
+        if (dynamicStyle) setPressed(true);
         scale.set(
           withTiming(feedbackScale, {
             duration: 65,
@@ -54,7 +55,7 @@ export function MotionPressable({
         onPressIn?.(event);
       }}
       onPressOut={(event) => {
-        setPressed(false);
+        if (dynamicStyle) setPressed(false);
         scale.set(
           withSpring(1, {
             stiffness: 420,

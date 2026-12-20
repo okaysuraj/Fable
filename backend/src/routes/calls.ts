@@ -5,7 +5,7 @@ import type { Prisma, Call } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { AuthRequest } from "../lib/auth.js";
 import { accessibleChannel, lockChannel } from "../lib/access.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import { emitUsers, lockEventOrder } from "../lib/events.js";
 import { callIce } from "../lib/ice.js";
 
@@ -92,9 +92,10 @@ callsRouter.get(
 callsRouter.get(
   "/:id",
   asyncRoute(async (req: AuthRequest, res) => {
+    const id = param(req, "id");
     const call = await prisma.call.findFirst({
       where: {
-        id: req.params.id,
+        id,
         channel: participantChannelScope(req),
         OR: [{ callerId: req.auth!.userId }, { calleeId: req.auth!.userId }],
       },
@@ -210,9 +211,10 @@ callsRouter.post(
         .strict(),
       req.body,
     );
+    const id = param(req, "id");
     const target = await prisma.call.findFirst({
       where: {
-        id: req.params.id,
+        id,
         channel: participantChannelScope(req),
         OR: [{ callerId: req.auth!.userId }, { calleeId: req.auth!.userId }],
       },
@@ -227,7 +229,7 @@ callsRouter.post(
       await accessibleChannel(req, target.channelId, tx);
       await expire(tx, req.auth!.userId);
       const call = await tx.call.findUniqueOrThrow({
-        where: { id: req.params.id },
+        where: { id },
       });
       if (!live.includes(call.status)) return call;
       // Workspace removal revokes signaling for both people and ends the call.

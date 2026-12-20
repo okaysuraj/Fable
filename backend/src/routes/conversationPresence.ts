@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma, sqlTable } from "../lib/prisma.js";
 import { AuthRequest } from "../lib/auth.js";
 import { accessibleChannel, lockChannel } from "../lib/access.js";
-import { asyncRoute, parse } from "../lib/http.js";
+import { asyncRoute, param, parse } from "../lib/http.js";
 
 /** Expiring typing leases and aggregated read progress never imply device delivery. */
 export const conversationPresenceRouter = Router();
@@ -15,9 +15,10 @@ conversationPresenceRouter.post(
       z.object({ typing: z.boolean() }).strict(),
       req.body,
     );
+    const id = param(req, "id");
     await prisma.$transaction(async (tx) => {
-      await lockChannel(tx, req.params.id);
-      const channel = await accessibleChannel(req, req.params.id, tx);
+      await lockChannel(tx, id);
+      const channel = await accessibleChannel(req, id, tx);
       await tx.channelMember.upsert({
         where: {
           channelId_userId: { channelId: channel.id, userId: req.auth!.userId },
@@ -39,7 +40,7 @@ conversationPresenceRouter.get(
   asyncRoute(async (req: AuthRequest, res) => {
     const data = await prisma.$transaction(
       async (tx) => {
-        const channel = await accessibleChannel(req, req.params.id, tx);
+        const channel = await accessibleChannel(req, param(req, "id"), tx);
         const typing = await tx.channelMember.findMany({
           where: {
             channelId: channel.id,

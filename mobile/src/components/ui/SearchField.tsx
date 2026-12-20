@@ -1,4 +1,4 @@
-import { useState, type Ref } from "react";
+import { useState, type ComponentRef, type Ref } from "react";
 import {
   StyleSheet,
   TextInput,
@@ -26,7 +26,7 @@ export function SearchField({
   value: string;
   onChangeText: (value: string) => void;
   style?: StyleProp<ViewStyle>;
-  inputRef?: Ref<TextInput>;
+  inputRef?: Ref<ComponentRef<typeof TextInput>>;
 }) {
   const colors = useBrutalTheme();
   const styles = useBrutalStyles(createStyles);

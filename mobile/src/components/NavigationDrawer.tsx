@@ -5,6 +5,7 @@ import {
   useImperativeHandle,
   useMemo,
   useRef,
+  type ComponentRef,
   type ReactNode,
   type Ref,
 } from "react";
@@ -12,6 +13,7 @@ import {
   AccessibilityInfo,
   findNodeHandle,
   Keyboard,
+  Pressable as RNPressable,
   ScrollView,
   StyleSheet,
   Text,
@@ -90,7 +92,7 @@ export function NavigationDrawer({ ref: drawerRef, ...props }: Props) {
   const dragging = useSharedValue(false);
   const dragStart = useSharedValue(1);
   const dismissing = useSharedValue(false);
-  const closeButton = useRef<View>(null);
+  const closeButton = useRef<ComponentRef<typeof RNPressable>>(null);
   const spring = useMemo(
     () => ({
       stiffness: 420,

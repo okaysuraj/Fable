@@ -4,7 +4,7 @@ import { z } from "zod";
 import { prisma } from "../lib/prisma.js";
 import { AuthRequest } from "../lib/auth.js";
 import { accessibleChannel, channelScope, lockChannel } from "../lib/access.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import { createAuthenticatedLimiter } from "../lib/rateLimits.js";
 import {
   prepareImage,
@@ -88,7 +88,8 @@ mediaRouter.post(
     }
     if (bytes.length > 10 * 1024 * 1024)
       throw new HttpError(413, "Prepared attachment exceeds 10 MB");
-    await accessibleChannel(req, req.params.channelId);
+    const channelId = param(req, "channelId");
+    await accessibleChannel(req, channelId);
     const digest = createHash("sha256")
       .update(name)
       .update("\0")
@@ -97,7 +98,7 @@ mediaRouter.post(
     const prior = await prisma.mediaAsset.findFirst({
       where: {
         ownerId: req.auth!.userId,
-        channelId: req.params.channelId,
+        channelId,
         digest,
         messageId: null,
       },
@@ -115,8 +116,8 @@ mediaRouter.post(
       throw new HttpError(413, "Your 100 MB media limit is reached");
     const storageKey = await storeObject(bytes, mimeType);
     const asset = await prisma.$transaction(async (tx) => {
-      await lockChannel(tx, req.params.channelId);
-      const channel = await accessibleChannel(req, req.params.channelId, tx);
+      await lockChannel(tx, channelId);
+      const channel = await accessibleChannel(req, channelId, tx);
       if (channel.type !== "text")
         throw new HttpError(400, "Attachments require a text conversation");
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`media-user:${req.auth!.userId}`}))`;
@@ -168,7 +169,7 @@ mediaRouter.get(
   asyncRoute(async (req: AuthRequest, res) => {
     const asset = await prisma.mediaAsset.findFirst({
       where: {
-        id: req.params.id,
+        id: param(req, "id"),
         channel: channelScope(req),
         OR: [
           { message: { deletedAt: null } },
@@ -193,8 +194,9 @@ mediaRouter.get(
 mediaRouter.delete(
   "/:id",
   asyncRoute(async (req: AuthRequest, res) => {
+    const id = param(req, "id");
     const target = await prisma.mediaAsset.findFirst({
-      where: { id: req.params.id, channel: channelScope(req) },
+      where: { id, channel: channelScope(req) },
       select: { channelId: true },
     });
     if (!target) throw new HttpError(404, "Attachment not found");
@@ -203,7 +205,7 @@ mediaRouter.delete(
       await accessibleChannel(req, target.channelId, tx);
       const result = await tx.mediaAsset.deleteMany({
         where: {
-          id: req.params.id,
+          id,
           ownerId: req.auth!.userId,
           messageId: null,
         },

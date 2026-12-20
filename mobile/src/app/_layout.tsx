@@ -43,7 +43,6 @@ function Routes() {
         barStyle={
           colors.bgPaper === "#FFFFFF" ? "dark-content" : "light-content"
         }
-        backgroundColor={colors.bgPaper}
       />
       <Stack
         screenOptions={{

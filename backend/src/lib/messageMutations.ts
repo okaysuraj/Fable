@@ -1,7 +1,7 @@
 import { Prisma } from "@prisma/client";
 import { prisma } from "./prisma.js";
 import { AuthRequest } from "./auth.js";
-import { HttpError } from "./http.js";
+import { HttpError, param } from "./http.js";
 import { channelScope, lockChannel } from "./access.js";
 import { formatMessages, messageInclude } from "./messages.js";
 import { emitChannel, lockEventOrder } from "./events.js";
@@ -20,9 +20,10 @@ type MessageMutation =
 
 /** Recheck access under the room lock and commit each mutation with its durable change. */
 export async function mutateMessage(req: AuthRequest, input: MessageMutation) {
+  const id = param(req, "id");
   const operation = input.type;
   const target = await prisma.message.findFirst({
-    where: { id: req.params.id, channel: channelScope(req) },
+    where: { id, channel: channelScope(req) },
     select: { channelId: true },
   });
   if (!target) throw new HttpError(404, "Message not found");
@@ -30,7 +31,7 @@ export async function mutateMessage(req: AuthRequest, input: MessageMutation) {
     await lockEventOrder(tx);
     await lockChannel(tx, target.channelId);
     const message = await tx.message.findFirst({
-      where: { id: req.params.id, channel: channelScope(req) },
+      where: { id, channel: channelScope(req) },
     });
     if (!message) throw new HttpError(404, "Message not found");
     if (message.deletedAt) throw new HttpError(410, "Message was deleted");

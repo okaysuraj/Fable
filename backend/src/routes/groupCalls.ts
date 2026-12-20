@@ -8,7 +8,7 @@ import type {
 import type { AuthRequest } from "../lib/auth.js";
 import { prisma } from "../lib/prisma.js";
 import { accessibleChannel, lockChannel } from "../lib/access.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import { emitChannel, lockEventOrder } from "../lib/events.js";
 import {
   joinSfu,
@@ -108,10 +108,11 @@ groupCallsRouter.get("/config", (_req, res) =>
 groupCallsRouter.get(
   "/:channelId",
   asyncRoute(async (req: AuthRequest, res) => {
-    await channelFor(req, req.params.channelId);
+    const channelId = param(req, "channelId");
+    await channelFor(req, channelId);
     const call = await prisma.groupCall.findFirst({
       where: {
-        channelId: req.params.channelId,
+        channelId,
         endedAt: null,
         participants: { some: { leftAt: null, lastSeenAt: { gt: fresh() } } },
       },
@@ -143,21 +144,31 @@ groupCallsRouter.post(
         .strict(),
       req.body,
     );
-    await channelFor(req, req.params.channelId);
+    const channelId = param(req, "channelId");
+    await channelFor(req, channelId);
     const result = await prisma.$transaction(async (tx) => {
       await lockEventOrder(tx);
-      await lockChannel(tx, req.params.channelId);
-      await accessibleChannel(req, req.params.channelId, tx);
+      await lockChannel(tx, channelId);
+      await accessibleChannel(req, channelId, tx);
       await tx.$executeRaw`SELECT pg_advisory_xact_lock(hashtext(${`call-user:${req.auth!.userId}`}))`;
       if (
         await tx.call.findFirst({
           where: {
-            status: { in: ["active", "ringing"] },
             expiresAt: { gt: new Date() },
             callerSeenAt: { gt: fresh() },
-            OR: [
-              { callerId: req.auth!.userId },
-              { calleeId: req.auth!.userId },
+            AND: [
+              {
+                OR: [
+                  { status: "ringing" },
+                  { status: "active", calleeSeenAt: { gt: fresh() } },
+                ],
+              },
+              {
+                OR: [
+                  { callerId: req.auth!.userId },
+                  { calleeId: req.auth!.userId },
+                ],
+              },
             ],
           },
           select: { id: true },
@@ -177,12 +188,12 @@ groupCallsRouter.post(
       )
         throw new HttpError(409, "You are already in a call on another device");
       const active = await tx.groupCall.findFirst({
-        where: { channelId: req.params.channelId, endedAt: null },
+        where: { channelId, endedAt: null },
       });
       const call =
         active ||
         (await tx.groupCall.create({
-          data: { channelId: req.params.channelId, kind: input.kind },
+          data: { channelId, kind: input.kind },
         }));
       const count = await tx.groupCallParticipant.count({
         where: {
@@ -238,11 +249,12 @@ groupCallsRouter.post(
 groupCallsRouter.post(
   "/:id/media",
   asyncRoute(async (req: AuthRequest, res) => {
+    const id = param(req, "id");
     const input = parse(mediaSchema, req.body);
     const participant = await prisma.groupCallParticipant.findFirst({
       where: {
         sessionId: input.sessionId,
-        callId: req.params.id,
+        callId: id,
         userId: req.auth!.userId,
         leftAt: null,
         lastSeenAt: { gt: fresh() },
@@ -262,18 +274,19 @@ groupCallsRouter.post(
       where: { sessionId: input.sessionId },
       data: { lastSeenAt: new Date() },
     });
-    res.json({ data: await sfuAction(req.params.id, input.sessionId, input) });
+    res.json({ data: await sfuAction(id, input.sessionId, input) });
   }),
 );
 groupCallsRouter.post(
   "/:id/leave",
   asyncRoute(async (req: AuthRequest, res) => {
+    const id = param(req, "id");
     const { sessionId } = parse(
       z.object({ sessionId: z.uuid() }).strict(),
       req.body,
     );
     const record = await prisma.groupCallParticipant.findFirst({
-      where: { sessionId, callId: req.params.id, userId: req.auth!.userId },
+      where: { sessionId, callId: id, userId: req.auth!.userId },
       include: { call: true },
     });
     if (!record) {
@@ -305,7 +318,7 @@ groupCallsRouter.post(
         targetId: record.callId,
       });
     });
-    await leaveSfu(req.params.id, sessionId);
+    await leaveSfu(id, sessionId);
     res.status(204).end();
   }),
 );

@@ -49,3 +49,11 @@ export function databaseErrorStatus(error: unknown): number | undefined {
 
 /** Shared bound for public resource identifiers at the HTTP boundary. */
 export const identifier = z.string().min(1).max(128);
+
+/** Express 5 types path parameters as string | string[]; route params in this API are single strings. */
+export function param(req: Request, name: string): string {
+  const value = req.params[name];
+  if (typeof value !== "string" || !value)
+    throw new HttpError(400, `Invalid ${name} parameter`);
+  return value;
+}

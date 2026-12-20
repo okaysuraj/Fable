@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -27,6 +27,8 @@ import { SearchField } from "../ui/SearchField";
 import { UserAvatar } from "../ui/UserAvatar";
 import { useCalling } from "./CallingProvider";
 
+const callKeyExtractor = (person: User) => person.id;
+
 /** Call authorized people through the existing direct-conversation and WebRTC flow. */
 export function CallsView({
   currentUserId,
@@ -52,28 +54,91 @@ export function CallsView({
       alive.current = false;
     };
   }, []);
-  const startCall = async (person: User, kind: "audio" | "video") => {
-    if (inFlight.current) return;
-    inFlight.current = true;
-    setPending(person.id);
-    setError("");
-    try {
-      const channel = await api.createDirect(person.id);
-      if (alive.current) calling.start(channel.id, kind, person.name);
-    } catch (failure) {
-      if (alive.current)
-        setError(
-          failure instanceof Error
-            ? failure.message
-            : "Couldn't start this call. Try again.",
-        );
-    } finally {
-      inFlight.current = false;
-      if (alive.current) setPending("");
-    }
-  };
-  const people = (directory.page?.data || []).filter(
-    (person) => person.id !== currentUserId,
+  const startCall = useCallback(
+    async (person: User, kind: "audio" | "video") => {
+      if (inFlight.current) return;
+      inFlight.current = true;
+      setPending(person.id);
+      setError("");
+      try {
+        const channel = await api.createDirect(person.id);
+        if (alive.current) calling.start(channel.id, kind, person.name);
+      } catch (failure) {
+        if (alive.current)
+          setError(
+            failure instanceof Error
+              ? failure.message
+              : "Couldn't start this call. Try again.",
+          );
+      } finally {
+        inFlight.current = false;
+        if (alive.current) setPending("");
+      }
+    },
+    [calling],
+  );
+  const people = useMemo(
+    () =>
+      (directory.page?.data || []).filter(
+        (person) => person.id !== currentUserId,
+      ),
+    [directory.page?.data, currentUserId],
+  );
+  const renderPerson = useCallback(
+    ({ item }: { item: User }) => (
+      <View style={styles.row}>
+        <UserAvatar user={item} size={50} />
+        <View style={styles.person}>
+          <Text style={styles.name} numberOfLines={1}>
+            {item.name}
+          </Text>
+          <Text style={styles.detail} numberOfLines={1}>
+            {pending === item.id
+              ? "Preparing call…"
+              : item.statusText || `@${item.handle}`}
+          </Text>
+        </View>
+        {pending === item.id ? (
+          <View style={styles.pending}>
+            <ActivityIndicator color={colors.primary} />
+          </View>
+        ) : (
+          <View style={styles.actions}>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Audio call ${item.name}`}
+              disabled={Boolean(pending)}
+              onPress={() => {
+                void startCall(item, "audio");
+              }}
+              style={({ pressed }) => [
+                styles.callButton,
+                pressed && styles.pressed,
+                Boolean(pending) && styles.disabled,
+              ]}
+            >
+              <NavigationIcon name="calls" color={colors.primary} />
+            </Pressable>
+            <Pressable
+              accessibilityRole="button"
+              accessibilityLabel={`Video call ${item.name}`}
+              disabled={Boolean(pending)}
+              onPress={() => {
+                void startCall(item, "video");
+              }}
+              style={({ pressed }) => [
+                styles.callButton,
+                pressed && styles.pressed,
+                Boolean(pending) && styles.disabled,
+              ]}
+            >
+              <NavigationIcon name="video" color={colors.primary} />
+            </Pressable>
+          </View>
+        )}
+      </View>
+    ),
+    [colors.primary, pending, startCall, styles],
   );
   return (
     <SafeAreaView edges={["left", "right"]} style={styles.container}>
@@ -83,7 +148,7 @@ export function CallsView({
       </View>
       <FlatList<User>
         data={people}
-        keyExtractor={(person) => person.id}
+        keyExtractor={callKeyExtractor}
         initialNumToRender={16}
         maxToRenderPerBatch={10}
         windowSize={5}
@@ -140,59 +205,7 @@ export function CallsView({
             />
           </>
         }
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <UserAvatar user={item} size={50} />
-            <View style={styles.person}>
-              <Text style={styles.name} numberOfLines={1}>
-                {item.name}
-              </Text>
-              <Text style={styles.detail} numberOfLines={1}>
-                {pending === item.id
-                  ? "Preparing call…"
-                  : item.statusText || `@${item.handle}`}
-              </Text>
-            </View>
-            {pending === item.id ? (
-              <View style={styles.pending}>
-                <ActivityIndicator color={colors.primary} />
-              </View>
-            ) : (
-              <View style={styles.actions}>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Audio call ${item.name}`}
-                  disabled={Boolean(pending)}
-                  onPress={() => {
-                    void startCall(item, "audio");
-                  }}
-                  style={({ pressed }) => [
-                    styles.callButton,
-                    pressed && styles.pressed,
-                    Boolean(pending) && styles.disabled,
-                  ]}
-                >
-                  <NavigationIcon name="calls" color={colors.primary} />
-                </Pressable>
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel={`Video call ${item.name}`}
-                  disabled={Boolean(pending)}
-                  onPress={() => {
-                    void startCall(item, "video");
-                  }}
-                  style={({ pressed }) => [
-                    styles.callButton,
-                    pressed && styles.pressed,
-                    Boolean(pending) && styles.disabled,
-                  ]}
-                >
-                  <NavigationIcon name="video" color={colors.primary} />
-                </Pressable>
-              </View>
-            )}
-          </View>
-        )}
+        renderItem={renderPerson}
         ListEmptyComponent={
           !directory.loading && !directory.error ? (
             <View style={styles.empty}>
@@ -223,7 +236,7 @@ export function CallsView({
                   </Pressable>
                 )}
             </View>
-          ) : null
+          ) : undefined
         }
       />
     </SafeAreaView>

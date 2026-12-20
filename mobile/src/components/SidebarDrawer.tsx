@@ -365,7 +365,7 @@ export function SidebarDrawer({
                       : "Tap the compose button above to start a conversation."
                 }
               />
-            ) : null
+            ) : undefined
           }
         />
       </View>

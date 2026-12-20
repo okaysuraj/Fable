@@ -4,7 +4,7 @@ import { Prisma } from "@prisma/client";
 import { z } from "zod";
 import { prisma, sqlTable } from "../lib/prisma.js";
 import { AuthRequest } from "../lib/auth.js";
-import { asyncRoute, HttpError, parse } from "../lib/http.js";
+import { asyncRoute, HttpError, param, parse } from "../lib/http.js";
 import {
   accessibleChannel,
   channelScope,
@@ -288,7 +288,7 @@ channelsRouter.get(
   asyncRoute(async (req: AuthRequest, res) => {
     const data = await prisma.$transaction(
       async (tx) => {
-        const channel = await accessibleChannel(req, req.params.id, tx);
+        const channel = await accessibleChannel(req, param(req, "id"), tx);
         req.auth!.workspaceRole = (
           await workspaceActor(tx, req, channel.workspaceId)
         ).role;
@@ -486,7 +486,7 @@ channelsRouter.patch(
       req.body,
     );
     const result = await prisma.$transaction(async (tx) => {
-      const channel = await managedChannel(tx, req, req.params.id);
+      const channel = await managedChannel(tx, req, param(req, "id"));
       const updated = await tx.channel.update({
         where: { id: channel.id },
         data: input,
@@ -514,7 +514,7 @@ channelsRouter.post(
       req.body,
     );
     const result = await prisma.$transaction(async (tx) => {
-      const channel = await managedChannel(tx, req, req.params.id);
+      const channel = await managedChannel(tx, req, param(req, "id"));
       if (channel.createdById === userId)
         throw new HttpError(400, "Choose another channel member");
       const target = await tx.workspaceMember.findUnique({
@@ -561,7 +561,7 @@ channelsRouter.delete(
       req.body,
     );
     await prisma.$transaction(async (tx) => {
-      const channel = await managedChannel(tx, req, req.params.id);
+      const channel = await managedChannel(tx, req, param(req, "id"));
       if (confirmName !== channel.name)
         throw new HttpError(
           400,
@@ -583,16 +583,17 @@ channelsRouter.delete(
 channelsRouter.get(
   "/:id/pins",
   asyncRoute(async (req: AuthRequest, res) => {
-    res.json(await messagePage(req, req.params.id, true));
+    res.json(await messagePage(req, param(req, "id"), true));
   }),
 );
 channelsRouter.post(
   "/:id/read",
   asyncRoute(async (req: AuthRequest, res) => {
+    const id = param(req, "id");
     await prisma.$transaction(async (tx) => {
-      await lockChannel(tx, req.params.id);
+      await lockChannel(tx, id);
       const channel = await tx.channel.findFirst({
-        where: { id: req.params.id, ...channelScope(req) },
+        where: { id, ...channelScope(req) },
       });
       if (!channel) throw new HttpError(404, "Channel not found");
       const { messageId } = parse(

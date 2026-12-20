@@ -26,9 +26,13 @@ interface JoinedCall {
 }
 export const groupCalls = {
   config: () =>
-    request<{ data: { enabled: boolean; maximumParticipants: number } }>(
-      "/group-calls/config",
-    ),
+    request<{
+      data: {
+        enabled: boolean;
+        available?: boolean;
+        maximumParticipants: number;
+      };
+    }>("/group-calls/config"),
   active: async (channelId: string) =>
     (
       await request<{ data: GroupCallSummary | null }>(

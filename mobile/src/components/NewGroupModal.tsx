@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ComponentRef } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -44,8 +44,8 @@ export function NewGroupModal({
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const search = useRef<TextInput>(null);
-  const nameInput = useRef<TextInput>(null);
+  const search = useRef<ComponentRef<typeof TextInput>>(null);
+  const nameInput = useRef<ComponentRef<typeof TextInput>>(null);
   const pending = useRef(false);
   const mutation = useRef<string | null>(null);
   useEffect(() => {

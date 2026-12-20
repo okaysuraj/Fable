@@ -11,12 +11,10 @@ export function quoteIdentifier(value) {
 export function parseDatabaseUrl(
   value,
   label,
-  { allowLocal = false, direct = false, schema } = {},
+  { direct = false, schema } = {},
 ) {
   if (!value || /REPLACE_WITH|YOUR_POSTGRES_PASSWORD/i.test(value))
-    throw new Error(
-      `Set ${label} in backend/.env before connecting to the database.`,
-    );
+    throw new Error(`Set ${label} in backend/.env before connecting to Neon.`);
   let url;
   try {
     url = new URL(value);
@@ -34,12 +32,7 @@ export function parseDatabaseUrl(
     throw new Error(
       `${label} must be a complete PostgreSQL connection URL without a fragment.`,
     );
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-  if (local && !allowLocal)
-    throw new Error(
-      `${label} must point to Neon. Local connections are reserved for LOCAL_DATABASE_URL during import.`,
-    );
-  if (!local && !url.hostname.endsWith(".neon.tech"))
+  if (!url.hostname.endsWith(".neon.tech"))
     throw new Error(
       `${label} must use the Neon hostname from the Connect dialog.`,
     );
@@ -56,20 +49,18 @@ export function parseDatabaseUrl(
   )
     throw new Error(`${label} schema does not match DATABASE_SCHEMA.`);
   url.searchParams.set("schema", selected);
-  if (!local) {
-    if (
-      ["disable", "allow", "prefer", "no-verify"].includes(
-        url.searchParams.get("sslmode"),
-      ) ||
-      (url.searchParams.has("sslaccept") &&
-        url.searchParams.get("sslaccept") !== "strict")
-    )
-      throw new Error(
-        `${label} must use verified TLS. Remove insecure SSL overrides.`,
-      );
-    url.searchParams.set("sslmode", "require");
-    url.searchParams.set("sslaccept", "strict");
-  }
+  if (
+    ["disable", "allow", "prefer", "no-verify"].includes(
+      url.searchParams.get("sslmode"),
+    ) ||
+    (url.searchParams.has("sslaccept") &&
+      url.searchParams.get("sslaccept") !== "strict")
+  )
+    throw new Error(
+      `${label} must use verified TLS. Remove insecure SSL overrides.`,
+    );
+  url.searchParams.set("sslmode", "require");
+  url.searchParams.set("sslaccept", "strict");
   return url;
 }
 
@@ -143,9 +134,6 @@ export async function pgConnectionOptions(
   caPath = process.env.DATABASE_TLS_CA_PATH,
 ) {
   const connection = new URL(url);
-  const local = ["localhost", "127.0.0.1", "[::1]"].includes(
-    connection.hostname,
-  );
   const ca = caPath ? await readFile(caPath, "utf8") : undefined;
   // Keep connection-string parsing from replacing the explicit certificate verification.
   for (const key of [
@@ -168,8 +156,8 @@ export async function pgConnectionOptions(
     connection.searchParams.delete(key);
   return {
     connectionString: connection.toString(),
-    ssl: local ? false : { rejectUnauthorized: true, ...(ca ? { ca } : {}) },
-    enableChannelBinding: !local,
+    ssl: { rejectUnauthorized: true, ...(ca ? { ca } : {}) },
+    enableChannelBinding: true,
     connectionTimeoutMillis: 15000,
     query_timeout: 15000,
     keepAlive: true,
